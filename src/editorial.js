@@ -3,7 +3,7 @@
 // A product without an entry here falls back to its Fourthwall description.
 //
 // Fields:
-//   collection  – collection name shown above the title and on the placard
+//   collection  – which drop (key in COLLECTIONS); its name shows above the title
 //   piece       – piece number within the collection (shown as "Piece 001")
 //   tagline     – one line under the title
 //   story       – paragraphs of product description
@@ -15,19 +15,22 @@
 //            "art":   shown whole, centered on a dark background (artwork, logos)
 //   focus  – for photos, which part to keep when cropping: "center", "top", "60% 40%", ...
 //   eyebrow / title / link – the text over the image; the link scrolls down to the product
+// The clothing brand's name, used in the shop's titles and footer.
+export const BRAND = "The 0.01% Club";
+
 export const HERO = {
   image: "/hero/rose-art.webp",
   kind: "art",
   focus: "center",
-  eyebrow: "The 0.01% Club",
+  eyebrow: "The Rose Dream Drop",
   title: "Piece 001 — The Rose Jacket",
   link: "Discover the piece",
 };
 
 // Collection-wide copy. `manifesto` is the big statement shown below the product.
 export const COLLECTIONS = {
-  club: {
-    name: "The 0.01% Club",
+  rosedream: {
+    name: "The Rose Dream Drop",
     manifesto: {
       line1: "99.99% will settle.",
       line2: "This was made for the rest.",
@@ -38,7 +41,7 @@ export const COLLECTIONS = {
 
 export const EDITORIAL = {
   "0-01-club-rose-jacket": {
-    collection: "club",
+    collection: "rosedream",
     piece: "001",
     tagline: "For the few who don't stop.",
     story: [
@@ -48,7 +51,7 @@ export const EDITORIAL = {
     ],
     placard: [
       ["Piece", "0.01% Club Rose Jacket"],
-      ["Collection", "The 0.01% Club"],
+      ["Drop", "Rose Dream (Drop 001)"],
       ["Colorway", "Black / Rose"],
       ["Edition", "Made to order, one at a time"],
     ],

@@ -113,7 +113,7 @@ export async function handleStats(request, env) {
 
     <div class="two">
       <section class="card"><h2>Everything people did <span class="sub">${esc(rangeLabel.toLowerCase())}</span></h2>${didList}
-        <p class="hint">"Opened benbraw.com" is the homepage, which still says "coming soon". Bots and link previews are filtered out.</p></section>
+        <p class="hint">"Opened benbraw.com" is your link page. Taps on its buttons count as link taps. Bots and link previews are filtered out.</p></section>
       <section class="card"><h2>What they tried to buy</h2>${barList(buys.results.map((r) => [r.k.replace(/^shop\//, ""), r.n]))}
         <p class="hint">Times someone tapped Buy now. Finished orders are in your Fourthwall dashboard.</p></section>
     </div>
@@ -149,7 +149,7 @@ export async function handleStats(request, env) {
 
 function sourceName(s) {
   if (!s || s === "Direct / unknown") return "Unknown (typed it in, or an app that hides it)";
-  if (s === "benbraw.com") return "Your own pages (benbraw.com / shop)";
+  if (s === "benbraw.com") return "Your link page or shop";
   return s;
 }
 

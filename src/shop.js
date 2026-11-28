@@ -9,7 +9,7 @@
 //   into a Fourthwall cart when they check out.
 import { getShop, getProducts, createCart } from "./fourthwall.js";
 import { recordEvent } from "./track.js";
-import { editorialFor, HERO } from "./editorial.js";
+import { editorialFor, HERO, BRAND } from "./editorial.js";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN", "JPY", "INR", "SGD", "MYR", "MXN", "BRL"];
 const COUNTRY_CURRENCY = {
@@ -52,13 +52,13 @@ export async function handleShop(request, env, ctx) {
       return Response.redirect(new URL("/", url), 302);
     }
 
-    if (!product) return html(page("Benbraw Shop", comingSoon(), ctxView));
+    if (!product) return html(page(BRAND, comingSoon(), ctxView));
 
     ctx.waitUntil(recordEvent(env, request, "shopview", `shop/${product.slug}`));
-    return html(page(`${product.name} | Benbraw`, productView(product, ctxView, url.searchParams.get("error")), ctxView, product));
+    return html(page(`${product.name} | ${BRAND}`, productView(product, ctxView, url.searchParams.get("error")), ctxView, product));
   } catch (err) {
     console.error("shop error", err);
-    return html(page("Benbraw Shop", `<section class="empty"><h1>Be right back</h1>
+    return html(page(BRAND, `<section class="empty"><h1>Be right back</h1>
       <p>The shop is having a moment. Try again in a minute.</p></section>`, { currency, cartOn: false, products: [] }), 503);
   }
 }
@@ -296,7 +296,7 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/", he
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || "Made to order by Benbraw."}` : "Benbraw. Clothing made the way I want it.")}">
+<meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || `Made to order by ${BRAND}.`}` : `${BRAND}. Clothing by Ben B.`)}">
 <meta property="og:title" content="${esc(title)}">
 ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
 <meta name="theme-color" content="#ffffff">
@@ -315,7 +315,14 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 /* header */
 .top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);color:var(--ink);transition:background .3s,color .3s,border-color .3s;
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:68px;padding:0 clamp(16px,3vw,40px)}
-.wordmark{grid-column:2;font:500 26px/1 var(--head);text-decoration:none}
+.wordmark{grid-column:2;display:block;line-height:0}
+.wordmark img{height:46px;width:auto}
+.logo-on-dark{display:none}
+body.has-hero:not(.solid) .logo-on-light{display:none}
+body.has-hero:not(.solid) .logo-on-dark{display:block}
+/* the hero artwork is the logo, so don't show it twice; a real photo hero keeps the header logo */
+body.has-hero.hero-art:not(.solid) .wordmark{opacity:0;pointer-events:none}
+.wordmark{transition:opacity .3s}
 .tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:18px}
 .cur select option{color:#000}
 .cur{position:relative}
@@ -450,7 +457,7 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
 .foot .links a{text-decoration:none;color:var(--ink2)}.foot .links a:hover{color:var(--ink)}
 .foot small{color:var(--ink2);letter-spacing:.04em}
 @media (max-width:860px){
-  .top{height:56px}.wordmark{font-size:22px}
+  .top{height:56px}.wordmark img{height:36px}
   .pdp{scroll-margin-top:56px}
   .hero.art .hero-img{width:92vw;top:42%}
   .pdp{grid-template-columns:1fr}
@@ -463,8 +470,8 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
   .panel{position:static;min-height:0;padding:24px 20px 40px}
   .ref{margin-bottom:10px}
 }
-</style></head><body class="${hero ? "has-hero" : ""}">
-<header class="top"><a class="wordmark" href="/">Benbraw</a><div class="tools">${currencyPicker}${cartButton}</div></header>
+</style></head><body class="${hero ? `has-hero${HERO.kind === "art" ? " hero-art" : ""}` : ""}">
+<header class="top"><a class="wordmark" href="/" aria-label="${esc(BRAND)}"><img class="logo-on-light" src="/img/logo-dark-text.webp" alt="${esc(BRAND)}"><img class="logo-on-dark" src="/img/logo-light-text.webp" alt=""></a><div class="tools">${currencyPicker}${cartButton}</div></header>
 <main>${body}</main>
 ${cartOn ? `<div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Cart" aria-hidden="true">
@@ -476,7 +483,7 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
       <input type="hidden" name="from" value="${esc(path)}">
       <button class="primary" type="submit" id="checkoutbtn">Checkout</button></form></div>
 </aside>` : ""}
-<footer class="foot"><div class="links">${legal}</div><small>© ${new Date().getFullYear()} Benbraw · Checkout by Fourthwall</small></footer>
+<footer class="foot"><div class="links">${legal}</div><small>© ${new Date().getFullYear()} ${esc(BRAND)} · Checkout by Fourthwall</small></footer>
 <script>
 (() => {
   const CUR = ${JSON.stringify(currency)};

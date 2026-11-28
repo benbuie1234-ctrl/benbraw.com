@@ -4,6 +4,7 @@ import { recordEvent } from "./track.js";
 import { handleStats } from "./stats.js";
 import { handleShop } from "./shop.js";
 import { LINKS } from "./links.js";
+import { handleHome } from "./home.js";
 
 
 export default {
@@ -32,11 +33,10 @@ export default {
 
     if (path === "/") {
       ctx.waitUntil(recordEvent(env, request, "view", "/"));
+      return handleHome(env);
     }
 
-    return new Response("benbraw.com — coming soon", {
-      status: path === "/" ? 200 : 404,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
+    // Unknown path → back to the link page.
+    return Response.redirect(new URL("/", url), 302);
   },
 };
