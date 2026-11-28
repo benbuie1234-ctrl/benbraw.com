@@ -4,11 +4,11 @@
   "compatibility_date": "2026-11-01",
   "routes": [
     { "pattern": "benbraw.com", "custom_domain": true },
-    { "pattern": "www.benbraw.com", "custom_domain": true }
+    { "pattern": "www.benbraw.com", "custom_domain": true },
+    { "pattern": "shop.benbraw.com", "custom_domain": true }
   ],
   // Click/visit log for benbraw.com/stats.
-  // No database_id here: Cloudflare creates the database automatically on the first deploy.
   "d1_databases": [
-    { "binding": "DB", "database_name": "benbraw-stats" }
+    { "binding": "DB", "database_name": "benbraw-stats", "database_id": "9807e0ea-ef55-4162-a2b6-d31c5dc70678" }
   ]
 }

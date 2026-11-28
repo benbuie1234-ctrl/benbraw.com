@@ -24,10 +24,12 @@ export async function handleStats(request, env) {
   const localHour = `CAST(strftime('%H', ts / 1000 + ${offsetMin * 60}, 'unixepoch') AS INTEGER)`;
 
   const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
-  const [totals, prev, byDay, byLink, bySource, byCountry, byDevice, byHour, recent] = await env.DB.batch([
+  const [totals, prev, byDay, byLink, bySource, byCountry, byDevice, byHour, recent, byCheckout] = await env.DB.batch([
     q(`SELECT
          SUM(kind = 'click') AS clicks,
          SUM(kind = 'view') AS views,
+         SUM(kind = 'shopview') AS shopViews,
+         SUM(kind = 'checkout') AS checkouts,
          COUNT(DISTINCT visitor) AS visitors
        FROM events WHERE ts >= ?`, since),
     q(`SELECT SUM(kind = 'click') AS clicks FROM events WHERE ts >= ? AND ts < ?`, prevSince ?? 0, prevSince === null ? 0 : since),
@@ -38,11 +40,14 @@ export async function handleStats(request, env) {
     q(`SELECT device AS k, COUNT(*) AS n FROM events WHERE ts >= ? GROUP BY k ORDER BY n DESC`, since),
     q(`SELECT ${localHour} AS h, COUNT(*) AS n FROM events WHERE ts >= ? GROUP BY h`, since),
     q(`SELECT ts, kind, path, source, device, country, city FROM events ORDER BY ts DESC LIMIT 25`),
+    q(`SELECT path AS k, COUNT(*) AS n FROM events WHERE kind = 'checkout' AND ts >= ? GROUP BY k ORDER BY n DESC`, since),
   ]);
 
   const t = totals.results[0] || {};
   const clicks = t.clicks || 0;
   const views = t.views || 0;
+  const shopViews = t.shopViews || 0;
+  const checkouts = t.checkouts || 0;
   const visitors = t.visitors || 0;
   const prevClicks = prev.results[0]?.clicks || 0;
   const topSource = bySource.results[0]?.k || "—";
@@ -64,7 +69,7 @@ export async function handleStats(request, env) {
     .map(([d, label]) => `<a href="?days=${d}" class="${d === days ? "on" : ""}">${label}</a>`)
     .join("");
 
-  const empty = clicks + views === 0;
+  const empty = clicks + views + shopViews === 0;
 
   const body = `
     <header>
@@ -77,6 +82,8 @@ export async function handleStats(request, env) {
       ${tile("Visitors", visitors, `<span class="delta">one person per day</span>`)}
       ${tile("Homepage views", views)}
       ${tile("Top source", esc(topSource), "", true)}
+      ${tile("Shop visits", shopViews)}
+      ${tile("Checkout clicks", checkouts, shopViews ? `<span class="delta">${Math.round((checkouts / shopViews) * 100)}% of shop visits</span>` : "")}
     </section>
 
     ${empty ? `<p class="note">No visits in this range yet. Share <b>benbraw.com/youtube</b> in your bios, and clicks will show up here within seconds.</p>` : ""}
@@ -91,6 +98,8 @@ export async function handleStats(request, env) {
       <section class="card"><h2>Where people came from</h2>${barList(bySource.results.map((r) => [r.k, r.n]))}
         <p class="hint">Detected from the app's in-app browser. Add <code>?from=tiktok</code> to a link to tag it yourself.</p></section>
       <section class="card"><h2>Countries</h2>${barList(byCountry.results.map((r) => [regionName(r.k), r.n]))}</section>
+      <section class="card"><h2>Shop: "Buy now" clicks</h2>${barList(byCheckout.results.map((r) => [r.k.replace(/^shop\//, ""), r.n]))}
+        <p class="hint">Clicks that went to checkout. Actual orders show in your Fourthwall dashboard.</p></section>
       <section class="card"><h2>Devices</h2>${barList(byDevice.results.map((r) => [r.k, r.n]))}</section>
     </div>
 
@@ -223,7 +232,7 @@ function recentTable(rows, regionName) {
   if (!rows.length) return `<p class="muted">Nothing yet</p>`;
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return `<div class="tablewrap"><table><thead><tr><th>When</th><th>What</th><th>From</th><th>Device</th><th>Where</th></tr></thead><tbody>${rows
-    .map((r) => `<tr><td>${fmt.format(new Date(r.ts))}</td><td>${r.kind === "click" ? `Clicked <b>${esc(r.path)}</b>` : "Viewed homepage"}</td>
+    .map((r) => `<tr><td>${fmt.format(new Date(r.ts))}</td><td>${({ click: `Clicked <b>${esc(r.path)}</b>`, view: "Viewed homepage", shopview: "Visited the shop", checkout: `Went to checkout: <b>${esc(r.path.replace(/^shop\//, ""))}</b>` })[r.kind] || esc(r.kind)}</td>
       <td>${esc(r.source || "")}</td><td>${esc(r.device || "")}</td>
       <td>${esc([r.city, r.country ? regionName(r.country) : ""].filter(Boolean).join(", "))}</td></tr>`)
     .join("")}</tbody></table></div>`;
