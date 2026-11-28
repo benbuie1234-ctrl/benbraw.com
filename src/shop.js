@@ -132,7 +132,7 @@ function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
     const label = v.attributes?.size?.name || v.name;
     const out = v.stock?.type === "LIMITED" && v.stock.inStock <= 0;
     return `<label class="size${out ? " out" : ""}">
-      <input type="radio" name="variant" value="${v.id}" data-price="${v.unitPrice.value}" ${out ? "disabled" : ""} ${i === start ? "checked" : ""}>
+      <input type="radio" name="variant" value="${v.id}" data-price="${v.unitPrice.value}" ${out ? "disabled" : ""}>
       <span>${esc(label)}</span></label>`;
   }).join("");
 
@@ -145,10 +145,9 @@ function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
     rows.push(["The piece", `<dl class="placard">${ed.placard.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`]);
   }
   if (info.MORE_DETAILS) rows.push(["Product details", clean(dropOtherColors(info.MORE_DETAILS.bodyHtml, colors))]);
-  rows.push(["Delivery & Returns", `<p>Made to order just for you and shipped within 5–11 days. Shipping is calculated at checkout.</p>
+  rows.push(["Delivery & Returns", `<p>Made to order just for you and shipped within 5–11 days. Secure checkout; shipping is calculated at checkout.</p>
     ${info.GUARANTEE_AND_RETURNS ? clean(info.GUARANTEE_AND_RETURNS.bodyHtml) : ""}
     ${shopUrl ? `<p><a href="${shopUrl}/pages/returns-faq">Returns &amp; FAQ</a></p>` : ""}`]);
-  if (shopUrl) rows.push(["Contact us", `<p>Questions about your order or sizing? <a href="${shopUrl}/contact">Send us a message</a>.</p>`]);
 
   const primary = soldOut ? "Sold out" : cartOn ? "Add to cart" : "Buy now";
 
@@ -163,25 +162,28 @@ function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
       ${ed?.piece ? `<p class="ref">Piece ${esc(ed.piece)}</p>` : ""}
       ${ed?.collectionInfo ? `<p class="coll">${esc(ed.collectionInfo.name)}</p>` : ""}
       <h1>${esc(p.name)}</h1>
-      <p class="sub">${esc([color, material].filter(Boolean).join(" · "))}</p>
-      ${ed?.tagline ? `<p class="tag">${esc(ed.tagline)}</p>` : ""}
+      <p class="price" id="price">${money(Math.min(...variants.map((v) => v.unitPrice.value)), currency)}</p>
 
       ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
       <form method="post" action="/checkout" id="buy">
         <input type="hidden" name="from" value="${esc(path)}">
         <input type="hidden" name="qty" value="1">
-        <div class="sizehead"><span>Select your size</span>
-          ${sizeGuide ? `<a href="${esc(sizeGuide)}" target="_blank" rel="noopener">Size guide</a>` : ""}</div>
-        <div class="sizes">${sizes}</div>
-        <button class="primary" ${cartOn && !soldOut ? 'type="button" id="add"' : 'type="submit"'} ${soldOut ? "disabled" : ""}>
-          <span>${primary}</span><span id="price">${money(variants[start].unitPrice.value, currency)}</span></button>
-        ${cartOn && !soldOut ? `<button class="secondary" type="submit">Buy it now</button>` : ""}
-        <p class="assure">Secure checkout · Made to order · Ships in 5–11 days</p>
+        ${color ? `<div class="colors"><div class="rowhead"><span>Color</span><span>${esc(color)}</span></div>
+          ${images[0] ? `<div class="swatches"><span class="swatch on" title="${esc(color)}"><img src="${images[0].url}" alt="${esc(color)}"></span></div>` : ""}</div>` : ""}
+        <details class="sizepick" id="sizepick">
+          <summary><span>Select your size</span><span class="chosen" id="chosen"></span></summary>
+          <div class="sizes">${sizes}</div>
+        </details>
+        ${sizeGuide ? `<a class="ulink" href="${esc(sizeGuide)}" target="_blank" rel="noopener">Not sure about your size?</a>` : ""}
+        <button class="pill" ${cartOn && !soldOut ? 'type="button" id="add"' : 'type="submit"'} ${soldOut ? "disabled" : ""}>${primary}</button>
+        ${cartOn && !soldOut ? `<button class="pill ghost" type="submit">Buy it now</button>` : ""}
+        ${shopUrl ? `<a class="ulink center" href="${shopUrl}/contact" target="_blank" rel="noopener">Contact us</a>` : ""}
       </form>
 
       ${story ? `<div class="desc">
-        <div class="deschead"><span>Description</span><button type="button" id="more" hidden>Read more</button></div>
+        ${ed?.tagline ? `<p class="tag">${esc(ed.tagline)}</p>` : ""}
         <div class="desctext" id="desctext">${story}</div>
+        <button type="button" class="ulink" id="more" hidden>Read more</button>
       </div>` : ""}
 
       <div class="rows">${rows.map(([t, body]) => `<details><summary>${esc(t)}</summary><div class="rowbody">${body}</div></details>`).join("")}</div>
@@ -312,13 +314,35 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .panel{position:sticky;top:68px;min-height:calc(100vh - 68px);display:flex;align-items:center;justify-content:center;padding:36px clamp(24px,4vw,56px)}
 .panel-in{width:100%;max-width:400px}
 .ref{font:500 11px/1.4 var(--head);letter-spacing:.18em;color:var(--ink2);margin:0 0 18px;text-transform:uppercase}
-.coll{font-size:15px;color:var(--ink2);margin:0 0 4px}
+.coll{font-size:15px;color:var(--ink2);margin:0 0 2px}
 .pdp h1{font-size:26px;line-height:1.25}
+.price{font-size:17px;margin:6px 0 0}
 .sub{font-size:15px;color:var(--ink2);margin:6px 0 0}
-.tag{font:500 25px/1.2 Caveat,cursive;margin:12px 0 0;color:var(--rose)}
+.tag{font:500 25px/1.2 Caveat,cursive;margin:0 0 8px;color:var(--rose)}
 .sizehead{display:flex;justify-content:space-between;align-items:baseline;margin:28px 0 12px;font-size:14px}
 .sizehead span{border-bottom:1px solid var(--ink);padding-bottom:2px;font:500 14px var(--head)}
 .sizehead a{color:var(--ink2);text-underline-offset:3px}
+.colors{margin-top:28px}
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font:500 14px var(--head)}
+.rowhead span+span{font:400 16px Halant,serif;color:var(--ink2)}
+.swatches{display:flex;gap:8px}
+.swatch{width:64px;height:64px;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:var(--tile)}
+.swatch.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.swatch img{width:100%;height:100%;object-fit:cover}
+.sizepick{margin-top:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sizepick summary{padding:17px 0}
+.sizepick summary::after{transform:rotate(45deg);margin-top:-4px}
+.sizepick[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.sizepick .chosen{margin-left:auto;margin-right:16px;font:400 16px Halant,serif;color:var(--ink2)}
+.sizepick.nudge{animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.sizepick .sizes{padding:0 0 18px}
+.ulink{display:inline-block;margin-top:16px;font:400 16px Halant,serif;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;background:none;border:0;padding:0;cursor:pointer}
+.ulink.center{display:table;margin:18px auto 0}
+.pill{display:block;width:100%;height:52px;margin-top:26px;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);font:600 17px Halant,serif;cursor:pointer;transition:background .15s}
+.pill:hover{background:#fff}.pill:disabled{opacity:.4;cursor:not-allowed}
+.pill.ghost{margin-top:10px;background:none;color:var(--ink);border:1px solid var(--ink)}
+.pill.ghost:hover{background:var(--ink);color:var(--bg)}
 .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .size input{position:absolute;opacity:0;pointer-events:none}
 .size span{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:15px;font-weight:500;transition:border-color .15s,background .15s}
@@ -333,11 +357,12 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .secondary:hover{background:var(--ink);color:var(--bg)}
 .assure{text-align:center;font-size:14px;color:var(--ink2);margin:12px 0 0}
 .error{border:1px solid var(--rose);background:rgba(225,92,143,.15);color:var(--ink);border-radius:4px;padding:10px 12px;margin:24px 0 0;font-size:14px}
-.desc{margin-top:28px}
+.desc{margin-top:40px}
 .deschead{display:flex;justify-content:space-between;align-items:baseline;font:500 14px var(--head);margin-bottom:8px}
 .deschead button{background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:15px Halant,serif}
 .desctext{color:var(--ink2);font-size:16px;line-height:1.6}
 .desctext p:first-child{color:var(--ink)}
+.desc .ulink{margin-top:10px}
 .desctext p{margin:0 0 10px}
 .desctext.clamp{max-height:5.1em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent)}
 .rows{margin-top:16px;border-top:1px solid var(--line)}
@@ -422,10 +447,21 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
   const fmt = (v) => { try { return new Intl.NumberFormat("en", { style: "currency", currency: CUR }).format(v); } catch { return v + " " + CUR; } };
   const $ = (id) => document.getElementById(id);
 
-  // size → price on the button
-  const price = $("price");
+  // size picker: show the choice, update the price, close the dropdown
+  const price = $("price"), pick = $("sizepick"), chosen = $("chosen");
   document.querySelectorAll('input[name="variant"]').forEach((r) =>
-    r.addEventListener("change", () => { if (price) price.textContent = fmt(r.dataset.price); }));
+    r.addEventListener("change", () => {
+      if (price) price.textContent = fmt(r.dataset.price);
+      if (chosen) chosen.textContent = r.nextElementSibling.textContent;
+      if (pick) pick.open = false;
+    }));
+  const needSize = () => {
+    if (document.querySelector('input[name="variant"]:checked')) return false;
+    pick.open = true; pick.classList.remove("nudge"); void pick.offsetWidth; pick.classList.add("nudge");
+    return true;
+  };
+  const buyForm = $("buy");
+  buyForm && buyForm.addEventListener("submit", (e) => { if (needSize()) e.preventDefault(); });
 
   // description: clamp with "Read more" when it's long
   const dt = $("desctext"), more = $("more");
@@ -478,8 +514,8 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   const add = $("add");
   add && add.addEventListener("click", () => {
+    if (needSize()) return;
     const v = document.querySelector('input[name="variant"]:checked');
-    if (!v) return;
     const line = cart.find((l) => l.v === v.value);
     if (line) line.q = Math.min(10, line.q + 1); else cart.push({ v: v.value, q: 1 });
     save(); open();
