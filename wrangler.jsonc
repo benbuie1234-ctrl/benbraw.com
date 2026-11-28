@@ -1,0 +1,9 @@
+{
+  "name": "benbraw-com",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "routes": [
+    { "pattern": "benbraw.com", "custom_domain": true },
+    { "pattern": "www.benbraw.com", "custom_domain": true }
+  ]
+}
