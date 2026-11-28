@@ -30,7 +30,7 @@ export const createCart = (env, items, currency = "USD") => fw(env, "/carts", { 
 // Prices exactly as Fourthwall's cart/checkout will charge them.
 // Fourthwall's product listing and its cart round converted currencies slightly differently
 // (e.g. €60.58 vs €60.57), so for non-USD currencies we read the prices from a cart instead.
-// One cart per currency per hour (cached at Cloudflare's edge); it's never checked out.
+// Refreshed every 5 minutes per currency (cached at Cloudflare's edge); the cart is never checked out.
 export async function getCheckoutPrices(env, variantIds, currency) {
   const ids = [...new Set(variantIds)].sort();
   if (!ids.length || currency === "USD") return null;
@@ -43,7 +43,7 @@ export async function getCheckoutPrices(env, variantIds, currency) {
   for (const item of cart.items || []) {
     if (item.variant?.id && item.variant.unitPrice?.currency === currency) prices[item.variant.id] = item.variant.unitPrice.value;
   }
-  await cache.put(key, new Response(JSON.stringify(prices), { headers: { "content-type": "application/json", "cache-control": "max-age=3600" } }));
+  await cache.put(key, new Response(JSON.stringify(prices), { headers: { "content-type": "application/json", "cache-control": "max-age=300" } }));
   return prices;
 }
 

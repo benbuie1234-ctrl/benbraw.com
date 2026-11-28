@@ -541,6 +541,20 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
   }
 
+  // desktop: the buying column stays in view while the photos scroll. When it's taller than the
+  // screen (e.g. a row is opened), it sticks by its bottom edge so everything stays reachable.
+  const panel = document.querySelector(".panel");
+  if (panel && "ResizeObserver" in window) {
+    const header = document.querySelector(".top");
+    const fit = () => {
+      const headerH = header ? header.offsetHeight : 0;
+      panel.style.top = Math.min(headerH, innerHeight - panel.offsetHeight) + "px";
+    };
+    new ResizeObserver(fit).observe(panel);
+    addEventListener("resize", fit);
+    fit();
+  }
+
   // phone: swipe gallery dots
   const media = $("media"), dots = [...document.querySelectorAll("#dots span")];
   media && dots.length && media.addEventListener("scroll", () => {
