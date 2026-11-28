@@ -15,7 +15,7 @@ const PROFILE = {
   name: "Ben B",
   handle: "@benbraw",
   bio: "", // one line under your name; leave "" for none
-  photo: "/img/profile.webp",
+  photo: "/img/profile-2.webp",
 };
 
 const ICONS = { youtube: siYoutube, tiktok: siTiktok, instagram: siInstagram, snapchat: siSnapchat };
