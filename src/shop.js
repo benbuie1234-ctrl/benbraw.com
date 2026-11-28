@@ -7,7 +7,7 @@
 // - Cart: turns on automatically once the shop has 2+ products. With one product the page
 //   shows a single "Buy now" button. The cart is kept in the visitor's browser and turned
 //   into a Fourthwall cart when they check out.
-import { getShop, getProducts, createCart } from "./fourthwall.js";
+import { getShop, getProductsWithCheckoutPrices as getProducts, createCart } from "./fourthwall.js";
 import { recordEvent, VIEW_BEACON } from "./track.js";
 import { editorialFor, HERO, BRAND } from "./editorial.js";
 
@@ -302,7 +302,7 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/", he
 <meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || `Made to order by ${BRAND}.`}` : `${BRAND}. Clothing by Ben B.`)}">
 <meta property="og:title" content="${esc(title)}">
 ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" id="themecolor" content="${hero ? "#0d0d0d" : "#ffffff"}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Halant:wght@400;500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -334,6 +334,9 @@ body.has-hero:not(.solid) .logo-on-dark{display:block}
 /* product */
 .pdp{display:grid;grid-template-columns:1fr 1fr;align-items:start;scroll-margin-top:68px}
 /* hero: header floats over it in white until you scroll past */
+/* iPhone Safari tints the status bar from the page color behind it: dark over the hero, white after */
+body.has-hero:not(.solid){background:#0d0d0d}
+main section:not(.hero),.foot{background:var(--bg)}
 body.has-hero .top{position:fixed;left:0;right:0}
 body.has-hero:not(.solid) .top{background:transparent;backdrop-filter:none;border-color:transparent;color:#fff}
 body.has-hero:not(.solid) .count{background:#fff;color:#141414}
@@ -528,7 +531,13 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
   // header turns solid once you scroll past the hero
   const heroEl = $("hero");
   if (heroEl) {
-    const onScroll = () => document.body.classList.toggle("solid", scrollY > heroEl.offsetHeight - 70);
+    const tc = $("themecolor");
+    const onScroll = () => {
+      const solid = scrollY > heroEl.offsetHeight - 70;
+      document.body.classList.toggle("solid", solid);
+      const want = solid ? "#ffffff" : "#0d0d0d"; // phone status bar matches what's behind it
+      if (tc && tc.content !== want) tc.content = want;
+    };
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
   }
 
