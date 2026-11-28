@@ -10,17 +10,17 @@
 //   placard     – gallery-label rows: [label, value] (shown under "The piece")
 
 // The full-screen opening image on shop.benbraw.com, above the featured product.
-//   image  – path of a file in Code/public (or a full URL)
+//   image  – path of a file in Code/public (or a full URL); leave "" for text only
 //   kind   – "photo": fills the whole screen (best for a real campaign photo)
 //            "art":   shown whole, centered on a dark background (artwork, logos)
 //   focus  – for photos, which part to keep when cropping: "center", "top", "60% 40%", ...
-//   eyebrow / title / link – the text over the image; the link scrolls down to the product
+//   eyebrow / title / link – the text; the link and the bouncing arrow scroll down to the product
 // The clothing brand's name, used in the shop's titles and footer.
 export const BRAND = "The 0.01% Club";
 
 export const HERO = {
-  image: "/hero/rose-art.webp",
-  kind: "art",
+  image: "", // no image: text centered on a dark background, with a scroll-down arrow
+  kind: "photo",
   focus: "center",
   eyebrow: "The Rose Dream Drop",
   title: "Piece 001 — The Rose Jacket",

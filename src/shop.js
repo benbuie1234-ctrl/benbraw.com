@@ -41,7 +41,7 @@ export async function handleShop(request, env, ctx) {
     const products = all.filter((p) => p.type !== "BUNDLE" && p.variants?.length);
     const shopUrl = `https://${shop.publicDomain}`;
     const cartOn = products.length > 1 || !!env.SHOP_FORCE_CART;
-    const ctxView = { currency, cartOn, products, shopUrl, path, hero: path === "/" && !!HERO?.image };
+    const ctxView = { currency, cartOn, products, shopUrl, path, hero: path === "/" && !!(HERO?.title || HERO?.image) };
 
     let product = products[0];
     const m = path.match(/^\/products\/([^/]+)$/);
@@ -159,7 +159,7 @@ function productView(p, { currency, cartOn, products, path, shopUrl, hero }, err
     ${images.length > 1 ? `<div class="dots" id="dots">${images.map((_, i) => `<span class="${i ? "" : "on"}"></span>`).join("")}</div>` : ""}
 
     <div class="panel"><div class="panel-in">
-      ${ed?.piece ? `<p class="ref">Piece ${esc(ed.piece)}</p>` : ""}
+      <div class="paneltop">${ed?.piece ? `<p class="ref">Piece ${esc(ed.piece)}</p>` : "<span></span>"}${currencyPicker(currency, path)}</div>
       ${ed?.collectionInfo ? `<p class="coll">${esc(ed.collectionInfo.name)}</p>` : ""}
       <h1>${esc(p.name)}</h1>
       <p class="price" id="price">${money(Math.min(...variants.map((v) => v.unitPrice.value)), currency)}</p>
@@ -200,16 +200,25 @@ function productView(p, { currency, cartOn, products, path, shopUrl, hero }, err
 }
 
 // Full-screen opening image (settings in src/editorial.js → HERO).
+function currencyPicker(currency, path) {
+  return `<form class="cur" method="get" action="${esc(path)}">
+      <label class="sr" for="currency">Currency</label>
+      <select id="currency" name="currency" onchange="this.form.submit()">
+        ${CURRENCIES.map((c) => `<option value="${c}" ${c === currency ? "selected" : ""}>${c}</option>`).join("")}
+      </select><noscript><button type="submit">Go</button></noscript></form>`;
+}
+
 function heroView() {
   const h = HERO;
-  const photo = h.kind !== "art";
-  return `<section class="hero ${photo ? "photo" : "art"}" id="hero">
-    <img class="hero-img" src="${esc(h.image)}" alt="" fetchpriority="high" ${photo ? `style="object-position:${esc(h.focus || "center")}"` : ""}>
+  const kind = !h.image ? "text" : h.kind === "art" ? "art" : "photo";
+  return `<section class="hero ${kind}" id="hero">
+    ${h.image ? `<img class="hero-img" src="${esc(h.image)}" alt="" fetchpriority="high" ${kind === "photo" ? `style="object-position:${esc(h.focus || "center")}"` : ""}>` : ""}
     <div class="hero-text">
       ${h.eyebrow ? `<p class="hero-eyebrow">${esc(h.eyebrow)}</p>` : ""}
       ${h.title ? `<h2 class="hero-title">${esc(h.title)}</h2>` : ""}
       ${h.link ? `<a class="hero-link" href="#piece">${esc(h.link)}</a>` : ""}
     </div>
+    <a class="hero-arrow" href="#piece" aria-label="Scroll down to the piece"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
   </section>`;
 }
 
@@ -281,11 +290,6 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/", he
     ? `<a href="${shopUrl}/contact">Contact</a><a href="${shopUrl}/pages/returns-faq">Returns &amp; FAQ</a>
        <a href="${shopUrl}/pages/terms-of-service">Terms</a><a href="${shopUrl}/pages/privacy-policy">Privacy</a>`
     : "";
-  const currencyPicker = `<form class="cur" method="get" action="${esc(path)}">
-      <label class="sr" for="currency">Currency</label>
-      <select id="currency" name="currency" onchange="this.form.submit()">
-        ${CURRENCIES.map((c) => `<option value="${c}" ${c === currency ? "selected" : ""}>${c}</option>`).join("")}
-      </select><noscript><button type="submit">Go</button></noscript></form>`;
   const cartButton = cartOn
     ? `<button class="icon" type="button" id="opencart" aria-label="Open cart">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
@@ -319,8 +323,6 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .logo-on-dark{display:none}
 body.has-hero:not(.solid) .logo-on-light{display:none}
 body.has-hero:not(.solid) .logo-on-dark{display:block}
-/* the hero artwork is the logo, so don't show it twice; a real photo hero keeps the header logo */
-body.has-hero.hero-art:not(.solid) .wordmark{opacity:0;pointer-events:none}
 .wordmark{transition:opacity .3s}
 .tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:18px}
 .cur select option{color:#000}
@@ -346,13 +348,24 @@ body.has-hero:not(.solid) .count{background:#fff;color:#141414}
 .hero-title{font:500 clamp(24px,3.2vw,40px)/1.2 var(--head);margin:0 0 18px;color:#fff}
 .hero-link{font:400 17px Halant,serif;color:#fff;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .hero-link:hover{color:var(--rose)}
+.hero.text{background:radial-gradient(ellipse at 50% 45%,#262626 0%,#0d0d0d 72%)}
+.hero.text .hero-text{top:50%;bottom:auto;transform:translateY(-50%)}
+.hero.text .hero-eyebrow{margin-bottom:18px}
+.hero.text .hero-title{font-size:clamp(30px,4.4vw,56px);margin-bottom:22px}
+.hero-arrow{position:absolute;left:50%;bottom:28px;margin-left:-13px;color:#fff;opacity:.85;animation:bob 1.8s ease-in-out infinite;z-index:1}
+.hero-arrow:hover{opacity:1;color:var(--rose)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.hero-arrow{animation:none}}
 .media{display:grid;gap:2px;background:var(--bg)}
 .media figure{margin:0;background:var(--tile)}
 .media img{width:100%;aspect-ratio:3/4;object-fit:cover}
 .dots{display:none}
 .panel{position:sticky;top:68px;min-height:calc(100vh - 68px);display:flex;align-items:center;justify-content:center;padding:36px clamp(24px,4vw,56px)}
 .panel-in{width:100%;max-width:400px}
-.ref{font:500 11px/1.4 var(--head);letter-spacing:.18em;color:var(--rose);margin:0 0 18px;text-transform:uppercase}
+.paneltop{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+.paneltop .cur{color:var(--ink2);margin-right:-2px}
+.paneltop .cur select{font-size:14px}
+.ref{font:500 11px/1.4 var(--head);letter-spacing:.18em;color:var(--rose);margin:0;text-transform:uppercase}
 .coll{font-size:15px;color:var(--ink2);margin:0 0 2px}
 .pdp h1{font-size:26px;line-height:1.25}
 .price{font-size:17px;margin:6px 0 0}
@@ -452,8 +465,6 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
 .emptycart{text-align:center;color:var(--ink2);padding:48px 0}
 /* footer */
 .foot{border-top:1px solid var(--line);padding:36px 16px 44px;text-align:center;font-size:13px}
-.foot .cur{display:inline-block;margin-bottom:16px;color:var(--ink2)}
-.foot .cur select{font-size:14px}
 .foot .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;margin-bottom:14px}
 .foot .links a{text-decoration:none;color:var(--ink2)}.foot .links a:hover{color:var(--ink)}
 .foot small{color:var(--ink2);letter-spacing:.04em}
@@ -471,7 +482,7 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
   .panel{position:static;min-height:0;padding:24px 20px 40px}
   .ref{margin-bottom:10px}
 }
-</style></head><body class="${hero ? `has-hero${HERO.kind === "art" ? " hero-art" : ""}` : ""}">
+</style></head><body class="${hero ? "has-hero" : ""}">
 <header class="top"><a class="wordmark" href="/" aria-label="${esc(BRAND)}"><img class="logo-on-light" src="/img/logo-dark-text.webp" alt="${esc(BRAND)}"><img class="logo-on-dark" src="/img/logo-light-text.webp" alt=""></a><div class="tools">${cartButton}</div></header>
 <main>${body}</main>
 ${cartOn ? `<div class="scrim" id="scrim"></div>
@@ -484,7 +495,7 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
       <input type="hidden" name="from" value="${esc(path)}">
       <button class="primary" type="submit" id="checkoutbtn">Checkout</button></form></div>
 </aside>` : ""}
-<footer class="foot">${currencyPicker}<div class="links">${legal}</div><small>© ${new Date().getFullYear()} ${esc(BRAND)} · Checkout by Fourthwall</small></footer>
+<footer class="foot"><div class="links">${legal}</div><small>© ${new Date().getFullYear()} ${esc(BRAND)} · Checkout by Fourthwall</small></footer>
 <script>
 (() => {
   const CUR = ${JSON.stringify(currency)};
