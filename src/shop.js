@@ -9,6 +9,7 @@
 //   into a Fourthwall cart when they check out.
 import { getShop, getProducts, createCart } from "./fourthwall.js";
 import { recordEvent } from "./track.js";
+import { editorialFor } from "./editorial.js";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN", "JPY", "INR", "SGD", "MYR", "MXN", "BRL"];
 const COUNTRY_CURRENCY = {
@@ -121,6 +122,8 @@ function productView(p, { currency, cartOn, products, path }, error) {
   const others = products.filter((o) => o.slug !== p.slug);
   const lifestyle = images.slice(2, 6);
   const featured = products[0]?.slug === p.slug;
+  const ed = editorialFor(p);
+  const colors = new Set(variants.map((v) => (v.attributes?.color?.name || "").toLowerCase()));
 
   const sizes = variants.map((v, i) => {
     const label = v.attributes?.size?.name || v.name;
@@ -131,7 +134,7 @@ function productView(p, { currency, cartOn, products, path }, error) {
   }).join("");
 
   const details = (p.additionalInformation || []).map((a, i) => `
-    <details ${i === 0 ? "open" : ""}><summary>${esc(a.title)}</summary><div class="rich">${clean(a.bodyHtml)}</div></details>`).join("");
+    <details ${i === 0 ? "open" : ""}><summary>${esc(a.title)}</summary><div class="rich">${clean(dropOtherColors(a.bodyHtml, colors))}</div></details>`).join("");
 
   const buttons = soldOut
     ? `<button class="cta" type="button" disabled>Sold out</button>`
@@ -149,10 +152,12 @@ function productView(p, { currency, cartOn, products, path }, error) {
         <img src="${im.url}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
     </div>
     <div class="info">
-      ${featured ? `<p class="kicker">the first drop</p>` : ""}
+      ${ed ? `<p class="eyebrow">${esc(ed.collectionInfo?.name || "")}${ed.piece ? ` <span>·</span> Piece ${esc(ed.piece)}` : ""}</p>` : featured ? `<p class="eyebrow">The first drop</p>` : ""}
       <h1>${esc(p.name)}</h1>
+      ${ed?.tagline ? `<p class="tagline">${esc(ed.tagline)}</p>` : ""}
       <p class="price" id="price">${money(variants[start].unitPrice.value, currency)}</p>
-      ${p.description ? `<div class="desc rich">${clean(p.description)}</div>` : ""}
+      ${ed?.story ? `<div class="story">${ed.story.map((t) => `<p>${esc(t)}</p>`).join("")}</div>`
+        : p.description ? `<div class="desc rich">${clean(p.description)}</div>` : ""}
       ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
       <form method="post" action="/checkout" id="buy" data-name="${esc(p.name)}">
         <input type="hidden" name="from" value="${esc(path)}">
@@ -168,14 +173,20 @@ function productView(p, { currency, cartOn, products, path }, error) {
         ${cartOn && !soldOut ? `<button class="buynow" type="submit">or buy it now</button>` : ""}
         <p class="note">Made to order just for you · Ships in 5–11 days · Secure checkout</p>
       </form>
+      ${ed?.placard ? `<dl class="placard">${ed.placard.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
       <div class="details">${details}</div>
     </div>
   </section>
 
+  ${ed?.collectionInfo?.manifesto ? `<section class="manifesto">
+    <p class="big">${esc(ed.collectionInfo.manifesto.line1)}<br><span>${esc(ed.collectionInfo.manifesto.line2)}</span></p>
+    <p class="sign">${esc(ed.collectionInfo.manifesto.sign)}</p>
+  </section>` : ""}
+
   ${lifestyle.length ? `<section class="worn">
-    <h2>Wear it <em>loud</em></h2>
+    <h2>${ed?.worn ? `${esc(ed.worn.text)} <em>${esc(ed.worn.em)}</em>` : "Up <em>close</em>"}</h2>
     <div class="grid">${lifestyle.map((im) => `<img src="${im.url}" alt="${esc(p.name)} worn" loading="lazy" width="${im.width}" height="${im.height}">`).join("")}</div>
-    <a class="cta ghost" href="#top">Get yours</a>
+    <a class="cta ghost" href="#top">${esc(ed?.cta || "Get yours")}</a>
   </section>` : ""}
 
   ${others.length ? `<section class="more"><h2>${featured ? "Shop <em>all</em>" : "More from <em>Benbraw</em>"}</h2>
@@ -188,6 +199,13 @@ function card(p, currency) {
   return `<a class="card" href="/products/${esc(p.slug)}">
     ${im ? `<img src="${im.url}" alt="" loading="lazy">` : ""}
     <span>${esc(p.name)}</span><span class="muted">${money(price, currency)}</span></a>`;
+}
+
+// Fourthwall's stock product notes mention colorways this shop doesn't sell
+// (e.g. "(Safety Green and Pink Candy are see-through)"); drop those asides.
+function dropOtherColors(htmlText, colors) {
+  return String(htmlText || "").replace(/\s*\(([^()]*?)\s+(?:is|are)\s+see-through\)/gi, (all, names) =>
+    names.split(/,|\band\b/).some((n) => colors.has(n.trim().toLowerCase())) ? all : "");
 }
 
 function defaultIndex(variants) {
@@ -257,7 +275,7 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/" }, 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(product ? `${product.name}. Made to order by Benbraw.` : "The Benbraw shop.")}">
+<meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || "Made to order by Benbraw."}` : "Benbraw. Clothing made the way I want it.")}">
 <meta property="og:title" content="${esc(title)}">
 ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
 <meta name="theme-color" content="#303637">
@@ -293,6 +311,20 @@ main{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 64px}
 .thumbs button.on,.thumbs button:hover{opacity:1;outline-color:var(--ink)}
 .thumbs img{aspect-ratio:3/4;object-fit:cover}
 .kicker{font-family:Caveat,cursive;font-size:26px;color:var(--rose);margin:0 0 2px}
+.eyebrow{font:500 12px/1 Poppins,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:0 0 14px}
+.eyebrow span{color:var(--rose)}
+.tagline{font-family:Caveat,cursive;font-size:28px;line-height:1.2;color:var(--rose);margin:8px 0 0}
+.story{border-top:1px solid var(--line);padding-top:18px;margin:4px 0 6px;max-width:34em}
+.story p{margin:0 0 12px}.story p:first-child{font-size:19px;color:var(--ink)}
+.story p+p{color:var(--ink2)}
+.placard{margin:28px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:4px;display:grid;gap:8px;font-size:15px}
+.placard div{display:grid;grid-template-columns:110px 1fr;gap:12px}
+.placard dt{font:500 11px/1.9 Poppins,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--ink2)}
+.placard dd{margin:0}
+.manifesto{margin:120px auto 0;text-align:center;max-width:900px}
+.manifesto .big{font:500 clamp(34px,6vw,68px)/1.08 Poppins,sans-serif;margin:0;letter-spacing:-.01em}
+.manifesto .big span{color:var(--ink2)}
+.manifesto .sign{font-family:Caveat,cursive;font-size:30px;color:var(--rose);margin:22px 0 0}
 .info h1{font-size:clamp(30px,4vw,44px)}
 .price{font-size:22px;margin:10px 0 18px}
 .label{margin:18px 0 8px;font-size:15px;color:var(--ink2)}.label b{color:var(--ink);font-weight:600}
@@ -324,7 +356,7 @@ summary::after{content:"+";font-size:20px;line-height:1}details[open] summary::a
 summary::-webkit-details-marker{display:none}
 .rich{font-size:16px;color:var(--ink2);padding-bottom:14px}.rich ul{padding-left:20px;margin:0}.rich p{margin:0 0 8px}
 .rich a{color:var(--ink)}
-.worn{margin-top:96px;text-align:center}
+.worn{margin-top:120px;text-align:center}
 .worn h2,.more h2{font-size:clamp(28px,4vw,40px);margin-bottom:28px}
 .worn .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
 .worn .grid img{aspect-ratio:3/4;object-fit:cover;border-radius:8px}
