@@ -11,4 +11,6 @@ export const LINKS = {
   "/instagram": { name: "Instagram", handle: "@benbraw", icon: "instagram", social: true, url: "https://www.instagram.com/benbraw/" },
   "/snapchat": { name: "Snapchat", handle: "@benbraw", icon: "snapchat", social: true, url: "https://www.snapchat.com/add/benbraw" },
   "/shop": { name: "Shop", url: "https://shop.benbraw.com" },
+  // Always goes to the newest upload on the YouTube channel (falls back to the channel).
+  "/latest": { name: "Latest video", latestVideo: true, url: "https://www.youtube.com/@Benb_raw" },
 };

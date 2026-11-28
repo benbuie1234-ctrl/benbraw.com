@@ -5,6 +5,7 @@ import { handleStats } from "./stats.js";
 import { handleShop } from "./shop.js";
 import { LINKS } from "./links.js";
 import { handleHome } from "./home.js";
+import { getLatestVideo } from "./youtube.js";
 
 
 export default {
@@ -25,7 +26,8 @@ export default {
       return handleStats(request, env);
     }
 
-    const target = LINKS[path]?.url;
+    let target = LINKS[path]?.url;
+    if (LINKS[path]?.latestVideo) target = (await getLatestVideo())?.url || target;
     if (target) {
       // Log in the background so the redirect isn't slowed down
       ctx.waitUntil(recordEvent(env, request, "click", path));
