@@ -26,9 +26,21 @@ export async function ensureTable(db) {
   tableReady = true;
 }
 
+// Cloud/hosting networks. Real people don't browse from these; scanners and crawlers do.
+// (Akamai, Cloudflare and Fastly are left out on purpose: iPhone Private Relay uses them.)
+const DATACENTER_RE =
+  /amazon|aws|google cloud|google llc|microsoft|azure|digitalocean|ovh|hetzner|linode|akamai connected cloud|oracle|alibaba|tencent|huawei cloud|vultr|choopa|m247|datacamp|leaseweb|contabo|scaleway|hostinger|colocrossing|ionos|hostroyale|psychz|quadranet|servers\.com|censys|shodan|internet measurement/i;
+
 export function isBot(request) {
   const ua = request.headers.get("user-agent") || "";
-  return !ua || BOT_RE.test(ua);
+  if (!ua || BOT_RE.test(ua)) return true;
+  return DATACENTER_RE.test(request.cf?.asOrganization || "");
+}
+
+// Set on your own browser when you open /stats, so your visits don't count.
+export const OWNER_COOKIE = "bb_owner";
+export function isOwner(request) {
+  return new RegExp(`(?:^|;\\s*)${OWNER_COOKIE}=1`).test(request.headers.get("cookie") || "");
 }
 
 function detectSource(ua, referrer, fromParam) {
@@ -80,7 +92,7 @@ async function visitorHash(request, salt) {
 }
 
 export async function recordEvent(env, request, kind, path) {
-  if (!env.DB || isBot(request)) return;
+  if (!env.DB || isBot(request) || isOwner(request)) return;
   try {
     await ensureTable(env.DB);
     const url = new URL(request.url);

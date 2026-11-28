@@ -1,15 +1,10 @@
 // Worker for benbraw.com and shop.benbraw.com
-// Add a line to REDIRECTS to create a new benbraw.com/<path> short link.
-// Tip: add ?from=tiktok (etc.) to a link to label where a click came from,
-// e.g. benbraw.com/youtube?from=tiktok
+// Short links live in src/links.js.
 import { recordEvent } from "./track.js";
 import { handleStats } from "./stats.js";
 import { handleShop } from "./shop.js";
+import { LINKS } from "./links.js";
 
-export const REDIRECTS = {
-  "/youtube": "https://www.youtube.com/@Benb_raw",
-  "/shop": "https://shop.benbraw.com",
-};
 
 export default {
   async fetch(request, env, ctx) {
@@ -28,7 +23,7 @@ export default {
       return handleStats(request, env);
     }
 
-    const target = REDIRECTS[path];
+    const target = LINKS[path]?.url;
     if (target) {
       // Log in the background so the redirect isn't slowed down
       ctx.waitUntil(recordEvent(env, request, "click", path));
