@@ -14,7 +14,7 @@ import { VIEW_BEACON } from "./track.js";
 const PROFILE = {
   name: "Ben B",
   handle: "@benbraw",
-  bio: "Videos, and clothes I designed myself.",
+  bio: "", // one line under your name; leave "" for none
   photo: "/img/profile.webp",
 };
 
@@ -38,8 +38,7 @@ export async function handleHome(env) {
     <h2 class="label">Latest video</h2>
     <a class="video${video.isShort ? " short" : ""}" href="/latest">
       <span class="thumb"><img src="${video.thumb}" alt="" loading="lazy"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
-      <span class="vt"><span class="vtitle">${esc(video.title || "Watch the newest upload")}</span>
-        <span class="vmeta">${video.isShort ? "Short" : "Video"} · ${esc(ago(video.published))}</span></span>
+      <span class="vt"><span class="vtitle">${esc(video.title || "Watch the newest upload")}</span></span>
     </a></section>` : "";
 
   const ed = product ? editorialFor(product) : null;
@@ -84,16 +83,6 @@ export async function handleHome(env) {
 const ARROW = `<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SHARE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-function ago(iso) {
-  const t = Date.parse(iso);
-  if (!t) return "";
-  const days = Math.floor((Date.now() - t) / 864e5);
-  if (days < 1) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 30) return `${Math.floor(days / 7)} week${days < 14 ? "" : "s"} ago`;
-  return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -104,12 +93,12 @@ function page(body) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(`${PROFILE.name}. ${PROFILE.bio} YouTube, TikTok, Instagram, Snapchat and ${BRAND}.`)}">
+<meta name="description" content="${esc(`${PROFILE.name} on YouTube, TikTok, Instagram and Snapchat, and ${BRAND}.`)}">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(PROFILE.bio)}">
+<meta property="og:description" content="${esc(PROFILE.bio || `YouTube, TikTok, Instagram, Snapchat and ${BRAND}.`)}">
 <meta property="og:image" content="https://benbraw.com${PROFILE.photo}">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#fbf6f8">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${PROFILE.photo}">
 <link rel="apple-touch-icon" href="${PROFILE.photo}">
 <link rel="preload" as="image" href="${PROFILE.photo}">
@@ -118,9 +107,9 @@ function page(body) {
 <style>
 :root{--bg:#ffffff;--ink:#141414;--ink2:#6b6b6b;--line:#ececec;--soft:#f5f4f3;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box}
-html{background:#fbf6f8}
+html{background:#ffffff}
 body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.5 Halant,Georgia,serif;-webkit-font-smoothing:antialiased;
-  background:radial-gradient(120% 420px at 50% -60px,rgba(217,76,134,.16),rgba(217,76,134,0) 70%) no-repeat,var(--bg)}
+  background:var(--bg)}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%}
 main{max-width:480px;margin:0 auto;padding:calc(56px + env(safe-area-inset-top)) 20px 40px}
@@ -144,7 +133,7 @@ h1{font:600 26px/1.2 var(--head);margin:0;letter-spacing:-.01em}
 .ln{font:500 15px var(--head)}
 .lh{color:var(--ink2);font-size:15px}
 .arrow{width:18px;height:18px;color:#b5b5b5;transition:color .15s,transform .15s}
-.link:hover .arrow{color:var(--rose);transform:translate(1px,-1px)}
+.link:hover .arrow{color:var(--ink);transform:translate(1px,-1px)}
 /* sections */
 .block{margin-top:34px}
 .label{font:500 11px/1 var(--head);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);margin:0 0 12px 4px}
@@ -167,8 +156,8 @@ h1{font:600 26px/1.2 var(--head);margin:0;letter-spacing:-.01em}
 .dtop{display:grid;justify-items:center;padding:24px 22px 18px}
 .dlogo{width:72%}
 .deyebrow{font:500 11px/1 var(--head);letter-spacing:.24em;text-transform:uppercase;color:#f08ab4;margin-top:14px}
-.dphoto{display:block;margin:0 16px;border-radius:14px;overflow:hidden;background:#e4e4e4}
-.dphoto img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%}
+.dphoto{display:block;margin:0 16px;border-radius:14px;overflow:hidden;background:#e4e4e4;aspect-ratio:1/1}
+.dphoto img{width:100%;height:100%;object-fit:cover;object-position:50% 0%;transform:scale(1.42);transform-origin:50% 6%}
 .dinfo{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:16px 20px 0}
 .dname{display:block;font:500 17px/1.3 var(--head)}
 .dtag{display:block;font:500 21px/1.2 Caveat,cursive;color:#f08ab4;margin-top:4px}
@@ -186,7 +175,7 @@ footer{text-align:center;color:var(--ink2);font-size:13px;margin-top:40px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
   background:#141414;color:#fff;font:500 14px var(--head);padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 /* entrance */
 .rise{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
 .rise:nth-child(2){animation-delay:.06s}.rise:nth-child(3){animation-delay:.12s}.rise:nth-child(4){animation-delay:.18s}.rise:nth-child(5){animation-delay:.24s}
