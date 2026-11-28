@@ -5,5 +5,10 @@
   "routes": [
     { "pattern": "benbraw.com", "custom_domain": true },
     { "pattern": "www.benbraw.com", "custom_domain": true }
+  ],
+  // Click/visit log for benbraw.com/stats.
+  // No database_id here: Cloudflare creates the database automatically on the first deploy.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "benbraw-stats" }
   ]
 }
