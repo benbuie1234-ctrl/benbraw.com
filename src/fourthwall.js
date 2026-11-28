@@ -22,6 +22,7 @@ async function fw(env, path, { method = "GET", body, currency = "USD" } = {}) {
 }
 
 export const getShop = (env) => fw(env, "/shop", { currency: null });
-export const getProducts = async (env) => (await fw(env, "/collections/all/products?size=50")).results || [];
-export const getProduct = (env, slug) => fw(env, `/products/${encodeURIComponent(slug)}`);
-export const createCart = (env, items) => fw(env, "/carts", { method: "POST", body: { items } });
+export const getProducts = async (env, currency = "USD") =>
+  (await fw(env, "/collections/all/products?size=50", { currency })).results || [];
+export const getProduct = (env, slug, currency = "USD") => fw(env, `/products/${encodeURIComponent(slug)}`, { currency });
+export const createCart = (env, items, currency = "USD") => fw(env, "/carts", { method: "POST", body: { items }, currency });
