@@ -452,6 +452,8 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
 .emptycart{text-align:center;color:var(--ink2);padding:48px 0}
 /* footer */
 .foot{border-top:1px solid var(--line);padding:36px 16px 44px;text-align:center;font-size:13px}
+.foot .cur{display:inline-block;margin-bottom:16px;color:var(--ink2)}
+.foot .cur select{font-size:14px}
 .foot .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;margin-bottom:14px}
 .foot .links a{text-decoration:none;color:var(--ink2)}.foot .links a:hover{color:var(--ink)}
 .foot small{color:var(--ink2);letter-spacing:.04em}
@@ -470,7 +472,7 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
   .ref{margin-bottom:10px}
 }
 </style></head><body class="${hero ? `has-hero${HERO.kind === "art" ? " hero-art" : ""}` : ""}">
-<header class="top"><a class="wordmark" href="/" aria-label="${esc(BRAND)}"><img class="logo-on-light" src="/img/logo-dark-text.webp" alt="${esc(BRAND)}"><img class="logo-on-dark" src="/img/logo-light-text.webp" alt=""></a><div class="tools">${currencyPicker}${cartButton}</div></header>
+<header class="top"><a class="wordmark" href="/" aria-label="${esc(BRAND)}"><img class="logo-on-light" src="/img/logo-dark-text.webp" alt="${esc(BRAND)}"><img class="logo-on-dark" src="/img/logo-light-text.webp" alt=""></a><div class="tools">${cartButton}</div></header>
 <main>${body}</main>
 ${cartOn ? `<div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Cart" aria-hidden="true">
@@ -482,7 +484,7 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
       <input type="hidden" name="from" value="${esc(path)}">
       <button class="primary" type="submit" id="checkoutbtn">Checkout</button></form></div>
 </aside>` : ""}
-<footer class="foot"><div class="links">${legal}</div><small>© ${new Date().getFullYear()} ${esc(BRAND)} · Checkout by Fourthwall</small></footer>
+<footer class="foot">${currencyPicker}<div class="links">${legal}</div><small>© ${new Date().getFullYear()} ${esc(BRAND)} · Checkout by Fourthwall</small></footer>
 <script>
 (() => {
   const CUR = ${JSON.stringify(currency)};
