@@ -9,7 +9,7 @@
 //   into a Fourthwall cart when they check out.
 import { getShop, getProducts, createCart } from "./fourthwall.js";
 import { recordEvent } from "./track.js";
-import { editorialFor } from "./editorial.js";
+import { editorialFor, HERO } from "./editorial.js";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN", "JPY", "INR", "SGD", "MYR", "MXN", "BRL"];
 const COUNTRY_CURRENCY = {
@@ -41,7 +41,7 @@ export async function handleShop(request, env, ctx) {
     const products = all.filter((p) => p.type !== "BUNDLE" && p.variants?.length);
     const shopUrl = `https://${shop.publicDomain}`;
     const cartOn = products.length > 1 || !!env.SHOP_FORCE_CART;
-    const ctxView = { currency, cartOn, products, shopUrl, path };
+    const ctxView = { currency, cartOn, products, shopUrl, path, hero: path === "/" && !!HERO?.image };
 
     let product = products[0];
     const m = path.match(/^\/products\/([^/]+)$/);
@@ -115,7 +115,7 @@ async function checkout(request, env, ctx, currency) {
 // Layout: luxury-house product page. Photos stacked edge to edge on the left half,
 // a narrow centered buying column on the right that stays in view while you scroll.
 
-function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
+function productView(p, { currency, cartOn, products, path, shopUrl, hero }, error) {
   const variants = p.variants;
   const soldOut = p.state?.type === "SOLD_OUT";
   const start = defaultIndex(variants);
@@ -152,7 +152,8 @@ function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
   const primary = soldOut ? "Sold out" : cartOn ? "Add to cart" : "Buy now";
 
   return `
-  <section class="pdp">
+  ${hero ? heroView() : ""}
+  <section class="pdp" id="piece">
     <div class="media" id="media">
       ${images.map((im, i) => `<figure><img src="${im.url}" alt="${esc(p.name)}, view ${i + 1}" width="${im.width}" height="${im.height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></figure>`).join("")}
     </div>
@@ -197,6 +198,20 @@ function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
 
   ${others.length ? `<section class="more"><h2>${ed?.collectionInfo ? `More from ${esc(ed.collectionInfo.name)}` : "You may also like"}</h2>
     <div class="cards">${others.map((o) => card(o, currency)).join("")}</div></section>` : ""}`;
+}
+
+// Full-screen opening image (settings in src/editorial.js → HERO).
+function heroView() {
+  const h = HERO;
+  const photo = h.kind !== "art";
+  return `<section class="hero ${photo ? "photo" : "art"}" id="hero">
+    <img class="hero-img" src="${esc(h.image)}" alt="" fetchpriority="high" ${photo ? `style="object-position:${esc(h.focus || "center")}"` : ""}>
+    <div class="hero-text">
+      ${h.eyebrow ? `<p class="hero-eyebrow">${esc(h.eyebrow)}</p>` : ""}
+      ${h.title ? `<h2 class="hero-title">${esc(h.title)}</h2>` : ""}
+      ${h.link ? `<a class="hero-link" href="#piece">${esc(h.link)}</a>` : ""}
+    </div>
+  </section>`;
 }
 
 function card(p, currency) {
@@ -261,7 +276,7 @@ function html(body, status = 200) {
   return new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=0" } });
 }
 
-function page(title, body, { currency, cartOn, products, shopUrl, path = "/" }, product) {
+function page(title, body, { currency, cartOn, products, shopUrl, path = "/", hero = false }, product) {
   const ogImage = product?.images?.[0]?.url;
   const legal = shopUrl
     ? `<a href="${shopUrl}/contact">Contact</a><a href="${shopUrl}/pages/returns-faq">Returns &amp; FAQ</a>
@@ -290,6 +305,7 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
 <style>
 :root{--bg:#ffffff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#f3f2f0;--btn:#141414;--btnink:#ffffff;--btnhover:#333333;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Halant,Georgia,serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 img{display:block;max-width:100%;height:auto}
@@ -297,16 +313,33 @@ button{font:inherit;color:inherit}
 h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* header */
-.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);color:var(--ink);transition:background .3s,color .3s,border-color .3s;
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:68px;padding:0 clamp(16px,3vw,40px)}
 .wordmark{grid-column:2;font:500 26px/1 var(--head);text-decoration:none}
 .tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:18px}
 .cur select option{color:#000}
-.cur select{appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M.5.5l4 4 4-4' fill='none' stroke='%23141414'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;font:400 15px Halant,serif;color:var(--ink);padding:6px 16px 6px 2px;cursor:pointer}
+.cur{position:relative}
+.cur::after{content:"";position:absolute;right:3px;top:50%;width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.cur select{appearance:none;background:transparent;border:0;font:400 15px Halant,serif;color:inherit;padding:6px 16px 6px 2px;cursor:pointer}
 .icon{position:relative;background:none;border:0;padding:4px;cursor:pointer;display:flex}
 .count{position:absolute;top:-3px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--rose);color:#fff;font:500 10px/16px var(--head);text-align:center;padding:0 4px}
 /* product */
-.pdp{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.pdp{display:grid;grid-template-columns:1fr 1fr;align-items:start;scroll-margin-top:68px}
+/* hero: header floats over it in white until you scroll past */
+body.has-hero .top{position:fixed;left:0;right:0}
+body.has-hero:not(.solid) .top{background:transparent;backdrop-filter:none;border-color:transparent;color:#fff}
+body.has-hero:not(.solid) .count{background:#fff;color:#141414}
+.hero{position:relative;height:100vh;height:100svh;min-height:520px;overflow:hidden;background:#0d0d0d;color:#fff}
+.hero.photo .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
+.hero.art{background:radial-gradient(ellipse at 50% 42%,#262626 0%,#0d0d0d 70%)}
+.hero.art .hero-img{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(76vw,1100px);height:auto;filter:drop-shadow(0 20px 60px rgba(0,0,0,.5))}
+.hero-text{position:absolute;left:0;right:0;bottom:clamp(40px,8vh,84px);z-index:1;text-align:center;padding:0 20px}
+.hero-eyebrow{font:500 11px/1 var(--head);letter-spacing:.28em;text-transform:uppercase;margin:0 0 14px;color:var(--rose)}
+.hero.photo .hero-eyebrow{color:#fff}
+.hero-title{font:500 clamp(24px,3.2vw,40px)/1.2 var(--head);margin:0 0 18px;color:#fff}
+.hero-link{font:400 17px Halant,serif;color:#fff;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.hero-link:hover{color:var(--rose)}
 .media{display:grid;gap:2px;background:var(--bg)}
 .media figure{margin:0;background:var(--tile)}
 .media img{width:100%;aspect-ratio:3/4;object-fit:cover}
@@ -418,6 +451,8 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
 .foot small{color:var(--ink2);letter-spacing:.04em}
 @media (max-width:860px){
   .top{height:56px}.wordmark{font-size:22px}
+  .pdp{scroll-margin-top:56px}
+  .hero.art .hero-img{width:92vw;top:42%}
   .pdp{grid-template-columns:1fr}
   .media{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none}
   .media::-webkit-scrollbar{display:none}
@@ -428,7 +463,7 @@ body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{trans
   .panel{position:static;min-height:0;padding:24px 20px 40px}
   .ref{margin-bottom:10px}
 }
-</style></head><body>
+</style></head><body class="${hero ? "has-hero" : ""}">
 <header class="top"><a class="wordmark" href="/">Benbraw</a><div class="tools">${currencyPicker}${cartButton}</div></header>
 <main>${body}</main>
 ${cartOn ? `<div class="scrim" id="scrim"></div>
@@ -469,6 +504,13 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
   if (dt && more && dt.scrollHeight > 100) {
     dt.classList.add("clamp"); more.hidden = false;
     more.addEventListener("click", () => { const c = dt.classList.toggle("clamp"); more.textContent = c ? "Read more" : "Show less"; });
+  }
+
+  // header turns solid once you scroll past the hero
+  const heroEl = $("hero");
+  if (heroEl) {
+    const onScroll = () => document.body.classList.toggle("solid", scrollY > heroEl.offsetHeight - 70);
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
   }
 
   // phone: swipe gallery dots

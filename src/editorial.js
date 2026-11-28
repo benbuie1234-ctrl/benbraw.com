@@ -9,6 +9,21 @@
 //   story       – paragraphs of product description
 //   placard     – gallery-label rows: [label, value] (shown under "The piece")
 
+// The full-screen opening image on shop.benbraw.com, above the featured product.
+//   image  – path of a file in Code/public (or a full URL)
+//   kind   – "photo": fills the whole screen (best for a real campaign photo)
+//            "art":   shown whole, centered on a dark background (artwork, logos)
+//   focus  – for photos, which part to keep when cropping: "center", "top", "60% 40%", ...
+//   eyebrow / title / link – the text over the image; the link scrolls down to the product
+export const HERO = {
+  image: "/hero/rose-art.webp",
+  kind: "art",
+  focus: "center",
+  eyebrow: "The 0.01% Club",
+  title: "Piece 001 — The Rose Jacket",
+  link: "Discover the piece",
+};
+
 // Collection-wide copy. `manifesto` is the big statement shown below the product.
 export const COLLECTIONS = {
   club: {
