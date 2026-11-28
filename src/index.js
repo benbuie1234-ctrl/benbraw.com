@@ -1,6 +1,6 @@
 // Worker for benbraw.com and shop.benbraw.com
 // Short links live in src/links.js.
-import { recordEvent } from "./track.js";
+import { recordEvent, handleBeacon } from "./track.js";
 import { handleStats } from "./stats.js";
 import { handleShop } from "./shop.js";
 import { LINKS } from "./links.js";
@@ -14,6 +14,7 @@ export default {
     // shop.benbraw.com → storefront.
     // Preview locally with: npx wrangler dev --local-upstream shop.benbraw.com
     if (url.hostname.startsWith("shop.")) {
+      if (url.pathname === "/_v") return handleBeacon(request, env);
       return handleShop(request, env, ctx);
     }
 
@@ -31,9 +32,10 @@ export default {
       return Response.redirect(target, 302);
     }
 
+    if (path === "/_v") return handleBeacon(request, env);
+
     if (path === "/") {
-      ctx.waitUntil(recordEvent(env, request, "view", "/"));
-      return handleHome(env);
+      return handleHome(env); // the view is counted by the page's beacon script
     }
 
     // Unknown path → back to the link page.

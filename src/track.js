@@ -91,13 +91,14 @@ async function visitorHash(request, salt) {
   return [...new Uint8Array(buf).slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function recordEvent(env, request, kind, path) {
+// `opts.referrer` / `opts.from` override what the request itself says (used by page-view beacons).
+export async function recordEvent(env, request, kind, path, opts = {}) {
   if (!env.DB || isBot(request) || isOwner(request)) return;
   try {
     await ensureTable(env.DB);
     const url = new URL(request.url);
     const ua = request.headers.get("user-agent") || "";
-    const referrer = request.headers.get("referer") || "";
+    const referrer = opts.referrer ?? (request.headers.get("referer") || "");
     const cf = request.cf || {};
     await env.DB.prepare(
       `INSERT INTO events (ts, kind, path, source, device, country, city, referrer, visitor)
@@ -107,7 +108,7 @@ export async function recordEvent(env, request, kind, path) {
         Date.now(),
         kind,
         path,
-        detectSource(ua, referrer, url.searchParams.get("from")),
+        detectSource(ua, referrer, opts.from ?? url.searchParams.get("from")),
         detectDevice(ua),
         cf.country || null,
         cf.city || null,
@@ -119,3 +120,24 @@ export async function recordEvent(env, request, kind, path) {
     console.error("recordEvent failed", err);
   }
 }
+
+// Page views are counted by a tiny script on the page (see VIEW_BEACON), not when the page
+// is downloaded. Scanners and crawlers download pages but almost never run their scripts,
+// so this keeps bot traffic out of the stats. POST /_v with {k: "home"|"shop", p, r, f}.
+export async function handleBeacon(request, env) {
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch {}
+  const kinds = { home: "view", shop: "shopview" };
+  const kind = kinds[b.k];
+  if (kind) {
+    await recordEvent(env, request, kind, String(b.p || "/").slice(0, 120), {
+      referrer: String(b.r || "").slice(0, 300),
+      from: b.f ? String(b.f).slice(0, 30) : null,
+    });
+  }
+  return new Response(null, { status: 204 });
+}
+
+// Drop into a page: VIEW_BEACON("home", "/")
+export const VIEW_BEACON = (k, p) => `<script>try{const u=new URL(location.href);navigator.sendBeacon("/_v",JSON.stringify({k:${JSON.stringify(k)},p:${JSON.stringify(p)},r:document.referrer,f:u.searchParams.get("from")}))}catch(e){}</script>`;

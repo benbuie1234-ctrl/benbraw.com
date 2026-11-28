@@ -8,7 +8,7 @@
 //   shows a single "Buy now" button. The cart is kept in the visitor's browser and turned
 //   into a Fourthwall cart when they check out.
 import { getShop, getProducts, createCart } from "./fourthwall.js";
-import { recordEvent } from "./track.js";
+import { recordEvent, VIEW_BEACON } from "./track.js";
 import { editorialFor, HERO, BRAND } from "./editorial.js";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "PLN", "JPY", "INR", "SGD", "MYR", "MXN", "BRL"];
@@ -54,8 +54,7 @@ export async function handleShop(request, env, ctx) {
 
     if (!product) return html(page(BRAND, comingSoon(), ctxView));
 
-    ctx.waitUntil(recordEvent(env, request, "shopview", `shop/${product.slug}`));
-    return html(page(`${product.name} | ${BRAND}`, productView(product, ctxView, url.searchParams.get("error")), ctxView, product));
+    return html(page(`${product.name} | ${BRAND}`, productView(product, ctxView, url.searchParams.get("error")) + VIEW_BEACON("shop", `shop/${product.slug}`), ctxView, product));
   } catch (err) {
     console.error("shop error", err);
     return html(page(BRAND, `<section class="empty"><h1>Be right back</h1>
@@ -303,7 +302,7 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Halant:wght@400;500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ffffff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#f3f2f0;--btn:#141414;--btnink:#ffffff;--btnhover:#333333;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
+:root{--bg:#ffffff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#e4e4e4;--btn:#141414;--btnink:#ffffff;--btnhover:#333333;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Halant,Georgia,serif;-webkit-font-smoothing:antialiased}

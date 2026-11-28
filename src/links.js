@@ -7,7 +7,7 @@
 // e.g. benbraw.com/youtube?from=bio
 export const LINKS = {
   "/youtube": { name: "YouTube", handle: "@Benb_raw", icon: "youtube", social: true, url: "https://www.youtube.com/@Benb_raw" },
-  "/tiktok": { name: "TikTok", handle: "@benbraw", icon: "tiktok", social: true, url: "https://www.tiktok.com/@benbraw" },
+  "/tiktok": { name: "TikTok", handle: "@benb_raw", icon: "tiktok", social: true, url: "https://www.tiktok.com/@benb_raw" },
   "/instagram": { name: "Instagram", handle: "@benbraw", icon: "instagram", social: true, url: "https://www.instagram.com/benbraw/" },
   "/snapchat": { name: "Snapchat", handle: "@benbraw", icon: "snapchat", social: true, url: "https://www.snapchat.com/add/benbraw" },
   "/shop": { name: "Shop", url: "https://shop.benbraw.com" },

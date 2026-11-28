@@ -5,6 +5,7 @@ import { siYoutube, siTiktok, siInstagram, siSnapchat } from "simple-icons";
 import { LINKS } from "./links.js";
 import { getProducts } from "./fourthwall.js";
 import { BRAND, HERO, editorialFor } from "./editorial.js";
+import { VIEW_BEACON } from "./track.js";
 
 // Edit these to change the top of the page.
 const PROFILE = {
@@ -79,7 +80,7 @@ function page(body) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Halant:wght@400;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#f3f2f0;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
+:root{--bg:#fff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#e4e4e4;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Halant,Georgia,serif;-webkit-font-smoothing:antialiased}
 main{max-width:460px;margin:0 auto;padding:56px 20px 40px}
@@ -100,12 +101,12 @@ h1{font:500 26px/1.2 var(--head);margin:0}
 .droplogo{width:78%;margin:0 auto}
 .dropeyebrow{font:500 11px/1 var(--head);letter-spacing:.24em;text-transform:uppercase;color:var(--rose);margin:16px 0 18px;filter:brightness(1.25)}
 .piece{display:grid;gap:2px;justify-items:center}
-.piece img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:#f3f2f0;margin-bottom:12px}
+.piece img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--tile);margin-bottom:12px}
 .pname{font:500 17px var(--head)}
 .pprice{color:#bdbdbd}
 .droptag{font:500 24px/1.2 Caveat,cursive;color:#f08ab4;margin:14px 0 0}
 .shopbtn{display:flex;align-items:center;justify-content:center;margin-top:18px;height:52px;padding-top:2px;border-radius:999px;background:#fff;color:#141414;font:600 17px Halant,serif;transition:background .15s}
 .shopbtn:hover{background:#f3e3ea}
 footer{text-align:center;color:var(--ink2);font-size:13px;margin-top:36px}
-</style></head><body>${body}</body></html>`;
+</style></head><body>${body}${VIEW_BEACON("home", "/")}</body></html>`;
 }
