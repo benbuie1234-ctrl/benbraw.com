@@ -284,11 +284,11 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/" }, 
 <meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || "Made to order by Benbraw."}` : "Benbraw. Clothing made the way I want it.")}">
 <meta property="og:title" content="${esc(title)}">
 ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
-<meta name="theme-color" content="#303637">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Halant:wght@400;500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#303637;--ink:#e7e2d2;--ink2:#b9b5a8;--line:#4a5253;--tile:#2a2f30;--btn:#e7e2d2;--btnink:#303637;--rose:#e15c8f;--head:Poppins,system-ui,sans-serif}
+:root{--bg:#ffffff;--ink:#141414;--ink2:#6b6b6b;--line:#e5e5e5;--tile:#f3f2f0;--btn:#141414;--btnink:#ffffff;--btnhover:#333333;--rose:#d94c86;--head:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Halant,Georgia,serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -297,12 +297,12 @@ button{font:inherit;color:inherit}
 h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* header */
-.top{position:sticky;top:0;z-index:5;background:rgba(48,54,55,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:68px;padding:0 clamp(16px,3vw,40px)}
 .wordmark{grid-column:2;font:500 26px/1 var(--head);text-decoration:none}
 .tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:18px}
 .cur select option{color:#000}
-.cur select{appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M.5.5l4 4 4-4' fill='none' stroke='%23e7e2d2'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;font:400 15px Halant,serif;color:var(--ink);padding:6px 16px 6px 2px;cursor:pointer}
+.cur select{appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M.5.5l4 4 4-4' fill='none' stroke='%23141414'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;font:400 15px Halant,serif;color:var(--ink);padding:6px 16px 6px 2px;cursor:pointer}
 .icon{position:relative;background:none;border:0;padding:4px;cursor:pointer;display:flex}
 .count{position:absolute;top:-3px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--rose);color:#fff;font:500 10px/16px var(--head);text-align:center;padding:0 4px}
 /* product */
@@ -313,7 +313,7 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .dots{display:none}
 .panel{position:sticky;top:68px;min-height:calc(100vh - 68px);display:flex;align-items:center;justify-content:center;padding:36px clamp(24px,4vw,56px)}
 .panel-in{width:100%;max-width:400px}
-.ref{font:500 11px/1.4 var(--head);letter-spacing:.18em;color:var(--ink2);margin:0 0 18px;text-transform:uppercase}
+.ref{font:500 11px/1.4 var(--head);letter-spacing:.18em;color:var(--rose);margin:0 0 18px;text-transform:uppercase}
 .coll{font-size:15px;color:var(--ink2);margin:0 0 2px}
 .pdp h1{font-size:26px;line-height:1.25}
 .price{font-size:17px;margin:6px 0 0}
@@ -339,8 +339,9 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .sizepick .sizes{padding:0 0 18px}
 .ulink{display:inline-block;margin-top:16px;font:400 16px Halant,serif;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;background:none;border:0;padding:0;cursor:pointer}
 .ulink.center{display:table;margin:18px auto 0}
+.ulink:hover,.rowbody a:hover,.foot .links a:hover{color:var(--rose)}
 .pill{display:block;width:100%;height:52px;margin-top:26px;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);font:600 17px Halant,serif;cursor:pointer;transition:background .15s}
-.pill:hover{background:#fff}.pill:disabled{opacity:.4;cursor:not-allowed}
+.pill:hover{background:var(--btnhover)}.pill:disabled{opacity:.4;cursor:not-allowed}
 .pill.ghost{margin-top:10px;background:none;color:var(--ink);border:1px solid var(--ink)}
 .pill.ghost:hover{background:var(--ink);color:var(--bg)}
 .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -351,12 +352,12 @@ h1,h2{font-family:var(--head);font-weight:500;margin:0}
 .size input:focus-visible+span{outline:2px solid var(--rose);outline-offset:2px}
 .size.out span{opacity:.35;text-decoration:line-through;cursor:not-allowed}
 .primary{display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;margin-top:22px;padding:0 20px;background:var(--btn);color:var(--btnink);border:0;border-radius:6px;font:600 17px Halant,serif;cursor:pointer;text-decoration:none;transition:background .15s}
-.primary:hover{background:#fff}.primary:disabled{opacity:.35;cursor:not-allowed}
+.primary:hover{background:var(--btnhover)}.primary:disabled{opacity:.35;cursor:not-allowed}
 .primary.inline{display:inline-flex;width:auto;justify-content:center}
 .secondary{width:100%;height:50px;margin-top:8px;background:none;border:1px solid var(--ink);border-radius:6px;cursor:pointer;font:600 17px Halant,serif}
 .secondary:hover{background:var(--ink);color:var(--bg)}
 .assure{text-align:center;font-size:14px;color:var(--ink2);margin:12px 0 0}
-.error{border:1px solid var(--rose);background:rgba(225,92,143,.15);color:var(--ink);border-radius:4px;padding:10px 12px;margin:24px 0 0;font-size:14px}
+.error{border:1px solid var(--rose);background:rgba(217,76,134,.08);color:var(--ink);border-radius:4px;padding:10px 12px;margin:24px 0 0;font-size:14px}
 .desc{margin-top:40px}
 .deschead{display:flex;justify-content:space-between;align-items:baseline;font:500 14px var(--head);margin-bottom:8px}
 .deschead button{background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:15px Halant,serif}
@@ -392,8 +393,8 @@ details[open] summary::after{transform:rotate(45deg)}
 .empty{text-align:center;padding:160px 24px;display:grid;gap:16px;justify-items:center}
 .empty h1{font-size:clamp(30px,4vw,44px)}
 /* cart drawer */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#3a4142;z-index:11;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:11;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
 body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{transform:none}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
 .dhead h2{font-size:18px}
