@@ -112,18 +112,21 @@ async function checkout(request, env, ctx, currency) {
 }
 
 // ---------- views ----------
+// Layout: luxury-house product page. Photos stacked edge to edge on the left half,
+// a narrow centered buying column on the right that stays in view while you scroll.
 
-function productView(p, { currency, cartOn, products, path }, error) {
+function productView(p, { currency, cartOn, products, path, shopUrl }, error) {
   const variants = p.variants;
   const soldOut = p.state?.type === "SOLD_OUT";
   const start = defaultIndex(variants);
   const color = variants[0]?.attributes?.color?.name;
   const images = p.images?.length ? p.images : variants[0]?.images || [];
   const others = products.filter((o) => o.slug !== p.slug);
-  const lifestyle = images.slice(2, 6);
-  const featured = products[0]?.slug === p.slug;
   const ed = editorialFor(p);
   const colors = new Set(variants.map((v) => (v.attributes?.color?.name || "").toLowerCase()));
+  const info = Object.fromEntries((p.additionalInformation || []).map((a) => [a.type, a]));
+  const sizeGuide = p.sizeGuide?.fileUrl || /href="([^"]+)"/.exec(info.SIZE_AND_FIT?.bodyHtml || "")?.[1];
+  const material = /<li>([^<]*poly[^<]*|[^<]*cotton[^<]*)<\/li>/i.exec(info.MORE_DETAILS?.bodyHtml || "")?.[1];
 
   const sizes = variants.map((v, i) => {
     const label = v.attributes?.size?.name || v.name;
@@ -133,49 +136,56 @@ function productView(p, { currency, cartOn, products, path }, error) {
       <span>${esc(label)}</span></label>`;
   }).join("");
 
-  const details = (p.additionalInformation || []).map((a, i) => `
-    <details ${i === 0 ? "open" : ""}><summary>${esc(a.title)}</summary><div class="rich">${clean(dropOtherColors(a.bodyHtml, colors))}</div></details>`).join("");
+  const story = ed?.story
+    ? ed.story.map((t) => `<p>${esc(t)}</p>`).join("")
+    : p.description ? clean(p.description) : "";
 
-  const buttons = soldOut
-    ? `<button class="cta" type="button" disabled>Sold out</button>`
-    : cartOn
-      ? `<button class="cta" type="button" id="add">Add to cart</button>`
-      : `<button class="cta" type="submit">Buy now</button>`;
+  const rows = [];
+  if (ed?.placard) {
+    rows.push(["The piece", `<dl class="placard">${ed.placard.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`]);
+  }
+  if (info.MORE_DETAILS) rows.push(["Product details", clean(dropOtherColors(info.MORE_DETAILS.bodyHtml, colors))]);
+  rows.push(["Delivery & Returns", `<p>Made to order just for you and shipped within 5–11 days. Shipping is calculated at checkout.</p>
+    ${info.GUARANTEE_AND_RETURNS ? clean(info.GUARANTEE_AND_RETURNS.bodyHtml) : ""}
+    ${shopUrl ? `<p><a href="${shopUrl}/pages/returns-faq">Returns &amp; FAQ</a></p>` : ""}`]);
+  if (shopUrl) rows.push(["Contact us", `<p>Questions about your order or sizing? <a href="${shopUrl}/contact">Send us a message</a>.</p>`]);
+
+  const primary = soldOut ? "Sold out" : cartOn ? "Add to cart" : "Buy now";
 
   return `
-  <section class="product">
-    <div class="gallery">
-      <div class="slides" id="slides">
-        ${images.map((im, i) => `<img src="${im.url}" alt="${esc(p.name)}, photo ${i + 1}" width="${im.width}" height="${im.height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join("")}
-      </div>
-      ${images.length > 1 ? `<div class="thumbs">${images.map((im, i) => `<button type="button" data-i="${i}" class="${i ? "" : "on"}" aria-label="Photo ${i + 1}">
-        <img src="${im.url}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+  <section class="pdp">
+    <div class="media" id="media">
+      ${images.map((im, i) => `<figure><img src="${im.url}" alt="${esc(p.name)}, view ${i + 1}" width="${im.width}" height="${im.height}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></figure>`).join("")}
     </div>
-    <div class="info">
-      ${ed ? `<p class="eyebrow">${esc(ed.collectionInfo?.name || "")}${ed.piece ? ` <span>·</span> Piece ${esc(ed.piece)}` : ""}</p>` : featured ? `<p class="eyebrow">The first drop</p>` : ""}
+    ${images.length > 1 ? `<div class="dots" id="dots">${images.map((_, i) => `<span class="${i ? "" : "on"}"></span>`).join("")}</div>` : ""}
+
+    <div class="panel"><div class="panel-in">
+      ${ed?.piece ? `<p class="ref">Piece ${esc(ed.piece)}</p>` : ""}
+      ${ed?.collectionInfo ? `<p class="coll">${esc(ed.collectionInfo.name)}</p>` : ""}
       <h1>${esc(p.name)}</h1>
-      ${ed?.tagline ? `<p class="tagline">${esc(ed.tagline)}</p>` : ""}
-      <p class="price" id="price">${money(variants[start].unitPrice.value, currency)}</p>
-      ${ed?.story ? `<div class="story">${ed.story.map((t) => `<p>${esc(t)}</p>`).join("")}</div>`
-        : p.description ? `<div class="desc rich">${clean(p.description)}</div>` : ""}
+      <p class="sub">${esc([color, material].filter(Boolean).join(" · "))}</p>
+      ${ed?.tagline ? `<p class="tag">${esc(ed.tagline)}</p>` : ""}
+
       ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
-      <form method="post" action="/checkout" id="buy" data-name="${esc(p.name)}">
+      <form method="post" action="/checkout" id="buy">
         <input type="hidden" name="from" value="${esc(path)}">
-        ${color ? `<p class="label">Color <b>${esc(color)}</b></p>` : ""}
-        <p class="label">Size</p>
+        <input type="hidden" name="qty" value="1">
+        <div class="sizehead"><span>Select your size</span>
+          ${sizeGuide ? `<a href="${esc(sizeGuide)}" target="_blank" rel="noopener">Size guide</a>` : ""}</div>
         <div class="sizes">${sizes}</div>
-        <div class="row">
-          <div class="qty"><button type="button" data-q="-1" aria-label="Less">−</button>
-            <input name="qty" id="qty" type="number" min="1" max="10" value="1" inputmode="numeric" aria-label="Quantity">
-            <button type="button" data-q="1" aria-label="More">+</button></div>
-          ${buttons}
-        </div>
-        ${cartOn && !soldOut ? `<button class="buynow" type="submit">or buy it now</button>` : ""}
-        <p class="note">Made to order just for you · Ships in 5–11 days · Secure checkout</p>
+        <button class="primary" ${cartOn && !soldOut ? 'type="button" id="add"' : 'type="submit"'} ${soldOut ? "disabled" : ""}>
+          <span>${primary}</span><span id="price">${money(variants[start].unitPrice.value, currency)}</span></button>
+        ${cartOn && !soldOut ? `<button class="secondary" type="submit">Buy it now</button>` : ""}
+        <p class="assure">Secure checkout · Made to order · Ships in 5–11 days</p>
       </form>
-      ${ed?.placard ? `<dl class="placard">${ed.placard.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
-      <div class="details">${details}</div>
-    </div>
+
+      ${story ? `<div class="desc">
+        <div class="deschead"><span>Description</span><button type="button" id="more" hidden>Read more</button></div>
+        <div class="desctext" id="desctext">${story}</div>
+      </div>` : ""}
+
+      <div class="rows">${rows.map(([t, body]) => `<details><summary>${esc(t)}</summary><div class="rowbody">${body}</div></details>`).join("")}</div>
+    </div></div>
   </section>
 
   ${ed?.collectionInfo?.manifesto ? `<section class="manifesto">
@@ -183,13 +193,7 @@ function productView(p, { currency, cartOn, products, path }, error) {
     <p class="sign">${esc(ed.collectionInfo.manifesto.sign)}</p>
   </section>` : ""}
 
-  ${lifestyle.length ? `<section class="worn">
-    <h2>${ed?.worn ? `${esc(ed.worn.text)} <em>${esc(ed.worn.em)}</em>` : "Up <em>close</em>"}</h2>
-    <div class="grid">${lifestyle.map((im) => `<img src="${im.url}" alt="${esc(p.name)} worn" loading="lazy" width="${im.width}" height="${im.height}">`).join("")}</div>
-    <a class="cta ghost" href="#top">${esc(ed?.cta || "Get yours")}</a>
-  </section>` : ""}
-
-  ${others.length ? `<section class="more"><h2>${featured ? "Shop <em>all</em>" : "More from <em>Benbraw</em>"}</h2>
+  ${others.length ? `<section class="more"><h2>${ed?.collectionInfo ? `More from ${esc(ed.collectionInfo.name)}` : "You may also like"}</h2>
     <div class="cards">${others.map((o) => card(o, currency)).join("")}</div></section>` : ""}`;
 }
 
@@ -198,7 +202,7 @@ function card(p, currency) {
   const price = Math.min(...p.variants.map((v) => v.unitPrice.value));
   return `<a class="card" href="/products/${esc(p.slug)}">
     ${im ? `<img src="${im.url}" alt="" loading="lazy">` : ""}
-    <span>${esc(p.name)}</span><span class="muted">${money(price, currency)}</span></a>`;
+    <span class="cn">${esc(p.name)}</span><span class="cp">${money(price, currency)}</span></a>`;
 }
 
 // Fourthwall's stock product notes mention colorways this shop doesn't sell
@@ -213,11 +217,11 @@ function defaultIndex(variants) {
   return m >= 0 ? m : 0;
 }
 
-const comingSoon = () => `<section class="empty"><p class="kicker">soon</p><h1>New drop <em>loading</em></h1>
-  <p>Nothing's for sale right now. Check back soon.</p></section>`;
+const comingSoon = () => `<section class="empty"><h1>New collection soon</h1>
+  <p>Nothing's available right now. Check back soon.</p></section>`;
 
-const notFound = () => `<section class="empty"><h1>Not here</h1><p>That product isn't available.</p>
-  <a class="cta" href="/">Back to the shop</a></section>`;
+const notFound = () => `<section class="empty"><h1>Not available</h1><p>That piece isn't available.</p>
+  <a class="primary inline" href="/">Back to the shop</a></section>`;
 
 // Everything the cart drawer needs to show items, keyed by variant id.
 function cartCatalog(products) {
@@ -267,8 +271,8 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/" }, 
         ${CURRENCIES.map((c) => `<option value="${c}" ${c === currency ? "selected" : ""}>${c}</option>`).join("")}
       </select><noscript><button type="submit">Go</button></noscript></form>`;
   const cartButton = cartOn
-    ? `<button class="cartbtn" type="button" id="opencart" aria-label="Open cart">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+    ? `<button class="icon" type="button" id="opencart" aria-label="Open cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <span class="count" id="count" hidden>0</span></button>`
     : "";
 
@@ -278,162 +282,161 @@ function page(title, body, { currency, cartOn, products, shopUrl, path = "/" }, 
 <meta name="description" content="${esc(product ? `${product.name}. ${editorialFor(product)?.tagline || "Made to order by Benbraw."}` : "Benbraw. Clothing made the way I want it.")}">
 <meta property="og:title" content="${esc(title)}">
 ${ogImage ? `<meta property="og:image" content="${ogImage}">` : ""}
-<meta name="theme-color" content="#303637">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Halant:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#303637;--bg2:#3a4142;--ink:#e7e2d2;--ink2:#b9b5a8;--line:#4a5253;--rose:#e15c8f}
+:root{--bg:#fff;--ink:#141414;--ink2:#6e6e6e;--line:#e6e6e6;--tile:#f2f2f0;--btn:#141414;--btnink:#fff}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Halant,Georgia,serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 15px/1.6 Jost,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 img{display:block;max-width:100%;height:auto}
 button{font:inherit;color:inherit}
-h1,h2{font-family:Poppins,system-ui,sans-serif;font-weight:500;line-height:1.15;margin:0}
-em{font-family:Caveat,cursive;font-style:normal;font-weight:500;font-size:1.15em}
-.muted{color:var(--ink2)}
+h1,h2{font-weight:400;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,4vw,40px);max-width:1240px;margin:0 auto}
-.logo{font-family:Poppins,sans-serif;font-weight:500;font-size:28px;text-decoration:none}
-.tools{display:flex;align-items:center;gap:14px}
-.cur select{appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e7e2d2' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center;color:var(--ink);border:0;font:15px Halant,serif;padding:6px 18px 6px 4px;cursor:pointer}
-.cur select option{color:#000}
-.cartbtn{position:relative;background:none;border:0;padding:6px;cursor:pointer;display:flex}
-.count{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rose);color:#fff;font:600 11px/18px Poppins,sans-serif;text-align:center}
-main{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 64px}
-.product{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start;padding-top:12px}
-.gallery{position:sticky;top:16px;min-width:0}
-.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:10px;background:#2a2f30;scrollbar-width:none}
-.slides::-webkit-scrollbar{display:none}
-.slides img{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:3/4;object-fit:cover;width:100%}
-.thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
-.thumbs button{flex:0 0 64px;padding:0;border:0;background:none;border-radius:6px;overflow:hidden;opacity:.55;outline:1px solid transparent;cursor:pointer;transition:opacity .15s}
-.thumbs button.on,.thumbs button:hover{opacity:1;outline-color:var(--ink)}
-.thumbs img{aspect-ratio:3/4;object-fit:cover}
-.kicker{font-family:Caveat,cursive;font-size:26px;color:var(--rose);margin:0 0 2px}
-.eyebrow{font:500 12px/1 Poppins,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:0 0 14px}
-.eyebrow span{color:var(--rose)}
-.tagline{font-family:Caveat,cursive;font-size:28px;line-height:1.2;color:var(--rose);margin:8px 0 0}
-.story{border-top:1px solid var(--line);padding-top:18px;margin:4px 0 6px;max-width:34em}
-.story p{margin:0 0 12px}.story p:first-child{font-size:19px;color:var(--ink)}
-.story p+p{color:var(--ink2)}
-.placard{margin:28px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:4px;display:grid;gap:8px;font-size:15px}
-.placard div{display:grid;grid-template-columns:110px 1fr;gap:12px}
-.placard dt{font:500 11px/1.9 Poppins,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--ink2)}
-.placard dd{margin:0}
-.manifesto{margin:120px auto 0;text-align:center;max-width:900px}
-.manifesto .big{font:500 clamp(34px,6vw,68px)/1.08 Poppins,sans-serif;margin:0;letter-spacing:-.01em}
-.manifesto .big span{color:var(--ink2)}
-.manifesto .sign{font-family:Caveat,cursive;font-size:30px;color:var(--rose);margin:22px 0 0}
-.info h1{font-size:clamp(30px,4vw,44px)}
-.price{font-size:22px;margin:10px 0 18px}
-.label{margin:18px 0 8px;font-size:15px;color:var(--ink2)}.label b{color:var(--ink);font-weight:600}
-.sizes{display:flex;flex-wrap:wrap;gap:8px}
+/* header */
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:68px;padding:0 clamp(16px,3vw,40px)}
+.wordmark{grid-column:2;font:400 22px/1 Jost,sans-serif;letter-spacing:.32em;text-decoration:none;padding-left:.32em}
+.tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:18px}
+.cur select{appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M.5.5l4 4 4-4' fill='none' stroke='%23141414'/%3E%3C/svg%3E") no-repeat right 2px center;border:0;font:400 13px Jost,sans-serif;letter-spacing:.06em;color:var(--ink);padding:6px 16px 6px 2px;cursor:pointer}
+.icon{position:relative;background:none;border:0;padding:4px;cursor:pointer;display:flex}
+.count{position:absolute;top:-3px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:#fff;font:500 10px/16px Jost,sans-serif;text-align:center;padding:0 4px}
+/* product */
+.pdp{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.media{display:grid;gap:2px;background:var(--bg)}
+.media figure{margin:0;background:var(--tile)}
+.media img{width:100%;aspect-ratio:3/4;object-fit:cover}
+.dots{display:none}
+.panel{position:sticky;top:68px;min-height:calc(100vh - 68px);display:flex;align-items:center;justify-content:center;padding:36px clamp(24px,4vw,56px)}
+.panel-in{width:100%;max-width:400px}
+.ref{font-size:12px;letter-spacing:.14em;color:var(--ink2);margin:0 0 18px;text-transform:uppercase}
+.coll{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.pdp h1{font-size:22px;line-height:1.3;letter-spacing:.01em}
+.sub{font-size:14px;color:var(--ink2);margin:4px 0 0}
+.tag{font-size:14px;margin:14px 0 0;font-style:italic;color:var(--ink)}
+.sizehead{display:flex;justify-content:space-between;align-items:baseline;margin:28px 0 12px;font-size:14px}
+.sizehead span{border-bottom:1px solid var(--ink);padding-bottom:2px;font-weight:400}
+.sizehead a{color:var(--ink2);text-underline-offset:3px}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .size input{position:absolute;opacity:0;pointer-events:none}
-.size span{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-weight:500;transition:border-color .15s,background .15s}
-.size span:hover{border-color:var(--ink2)}
-.size input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.size input:focus-visible+span{outline:2px solid var(--rose);outline-offset:2px}
-.size.out span{opacity:.35;text-decoration:line-through;cursor:not-allowed}
-.row{display:flex;gap:10px;margin-top:22px}
-.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px}
-.qty button{background:none;border:0;width:40px;height:52px;font-size:20px;cursor:pointer}
-.qty input{width:34px;background:none;border:0;color:var(--ink);text-align:center;font:inherit;-moz-appearance:textfield}
-.qty input::-webkit-inner-spin-button{display:none}
-.cta{flex:1;display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 28px;background:var(--ink);color:var(--bg);border:0;border-radius:6px;font:600 18px Halant,serif;cursor:pointer;text-decoration:none;transition:transform .1s,background .15s}
-.cta:hover{background:#fff}.cta:active{transform:scale(.98)}
-.cta:disabled{opacity:.4;cursor:not-allowed}
-.cta.ghost{background:none;color:var(--ink);border:1px solid var(--ink);flex:none}
-.cta.ghost:hover{background:var(--ink);color:var(--bg)}
-.buynow{display:block;margin:12px auto 0;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink2)}
-.buynow:hover{color:var(--ink)}
-.note{font-size:14px;color:var(--ink2);margin:12px 0 0}
-.error{background:rgba(225,92,143,.15);border:1px solid var(--rose);border-radius:6px;padding:10px 12px;margin:0 0 12px}
-.details{margin-top:28px;border-top:1px solid var(--line)}
+.size span{display:flex;align-items:center;justify-content:center;height:42px;border:1px solid var(--line);border-radius:2px;cursor:pointer;font-size:14px;font-weight:400;transition:border-color .15s}
+.size span:hover{border-color:var(--ink)}
+.size input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.size input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.size.out span{color:#bbb;text-decoration:line-through;cursor:not-allowed}
+.primary{display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;margin-top:22px;padding:0 20px;background:var(--btn);color:var(--btnink);border:0;border-radius:4px;font-size:15px;font-weight:400;letter-spacing:.02em;cursor:pointer;text-decoration:none;transition:opacity .15s}
+.primary:hover{opacity:.86}.primary:disabled{opacity:.35;cursor:not-allowed}
+.primary.inline{display:inline-flex;width:auto;justify-content:center}
+.secondary{width:100%;height:50px;margin-top:8px;background:none;border:1px solid var(--ink);border-radius:4px;cursor:pointer;font-size:15px}
+.secondary:hover{background:#f6f6f6}
+.assure{text-align:center;font-size:12px;letter-spacing:.04em;color:var(--ink2);margin:12px 0 0}
+.error{border:1px solid #c9302c;color:#9b1c1c;border-radius:4px;padding:10px 12px;margin:24px 0 0;font-size:14px}
+.desc{margin-top:28px}
+.deschead{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:400;margin-bottom:8px}
+.deschead button{background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px}
+.desctext{color:var(--ink2);font-size:14px;line-height:1.7}
+.desctext p{margin:0 0 10px}
+.desctext.clamp{max-height:5.1em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent)}
+.rows{margin-top:16px;border-top:1px solid var(--line)}
 details{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;padding:16px 0;font-family:Poppins,sans-serif;font-size:15px;list-style:none;display:flex;justify-content:space-between}
-summary::after{content:"+";font-size:20px;line-height:1}details[open] summary::after{content:"–"}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:14px;font-weight:400}
 summary::-webkit-details-marker{display:none}
-.rich{font-size:16px;color:var(--ink2);padding-bottom:14px}.rich ul{padding-left:20px;margin:0}.rich p{margin:0 0 8px}
-.rich a{color:var(--ink)}
-.worn{margin-top:120px;text-align:center}
-.worn h2,.more h2{font-size:clamp(28px,4vw,40px);margin-bottom:28px}
-.worn .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
-.worn .grid img{aspect-ratio:3/4;object-fit:cover;border-radius:8px}
-.more{margin-top:96px;text-align:center}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;text-align:center}
-.card{text-decoration:none;display:grid;gap:4px}.card img{aspect-ratio:3/4;object-fit:cover;border-radius:8px;margin-bottom:8px}
-.empty{text-align:center;padding:120px 0;display:grid;gap:16px;justify-items:center}
-.empty h1{font-size:clamp(34px,5vw,52px)}
+summary::after{content:"";width:7px;height:7px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);transform:rotate(-45deg);transition:transform .2s;margin-right:4px}
+details[open] summary::after{transform:rotate(45deg)}
+.rowbody{font-size:14px;color:var(--ink2);padding:0 0 18px;line-height:1.7}
+.rowbody ul{margin:0;padding-left:18px}.rowbody p{margin:0 0 8px}
+.rowbody a{color:var(--ink);text-underline-offset:3px}
+.placard{margin:0;display:grid;gap:6px}
+.placard div{display:grid;grid-template-columns:96px 1fr;gap:12px}
+.placard dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;line-height:2}
+.placard dd{margin:0;color:var(--ink)}
+/* below the fold */
+.manifesto{border-top:1px solid var(--line);padding:clamp(80px,12vw,160px) 24px;text-align:center}
+.manifesto .big{font:300 clamp(30px,5vw,58px)/1.15 Jost,sans-serif;letter-spacing:-.01em;margin:0}
+.manifesto .big span{color:var(--ink2)}
+.manifesto .sign{font-size:12px;letter-spacing:.32em;text-transform:uppercase;margin:28px 0 0;color:var(--ink2)}
+.more{border-top:1px solid var(--line);padding:64px clamp(16px,3vw,40px)}
+.more h2{font-size:18px;text-align:center;margin-bottom:32px;letter-spacing:.02em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px}
+.card{text-decoration:none;display:grid;gap:2px;padding-bottom:20px;text-align:center;font-size:14px}
+.card img{aspect-ratio:3/4;object-fit:cover;background:var(--tile);margin-bottom:12px}
+.cp{color:var(--ink2)}
+.empty{text-align:center;padding:160px 24px;display:grid;gap:16px;justify-items:center}
+.empty h1{font-size:28px}
 /* cart drawer */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg2);z-index:11;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;z-index:11;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
 body.cart-open .scrim{opacity:1;pointer-events:auto}body.cart-open .drawer{transform:none}
-.drawer header{padding:20px;border-bottom:1px solid var(--line);margin:0;max-width:none}
-.drawer h2{font-size:20px}
-.x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;padding:4px 8px}
-.lines{flex:1;overflow-y:auto;padding:8px 20px}
-.line{display:grid;grid-template-columns:72px 1fr auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
-.line img{width:72px;aspect-ratio:3/4;object-fit:cover;border-radius:6px}
-.line .n{font-weight:600;line-height:1.3}.line .o{font-size:14px;color:var(--ink2)}
-.line .q{display:flex;align-items:center;gap:6px;margin-top:6px}
-.line .q button{width:28px;height:28px;border:1px solid var(--line);background:none;border-radius:4px;cursor:pointer}
-.line .rm{background:none;border:0;color:var(--ink2);text-decoration:underline;cursor:pointer;font-size:14px;padding:0;margin-left:8px}
-.drawer footer{border-top:1px solid var(--line);padding:20px}
-.sub{display:flex;justify-content:space-between;font-size:18px;margin-bottom:6px}
-.drawer footer .note{margin:0 0 14px}
-.drawer footer .cta{width:100%}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:16px;letter-spacing:.02em}
+.x{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;padding:4px 8px;font-weight:300}
+.lines{flex:1;overflow-y:auto;padding:4px 24px}
+.line{display:grid;grid-template-columns:72px 1fr auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
+.line img{width:72px;aspect-ratio:3/4;object-fit:cover;background:var(--tile)}
+.line .n{font-weight:400}.line .o{color:var(--ink2)}
+.line .q{display:flex;align-items:center;gap:8px;margin-top:6px}
+.line .q button{width:26px;height:26px;border:1px solid var(--line);background:none;border-radius:2px;cursor:pointer}
+.line .rm{border:0!important;width:auto!important;text-decoration:underline;color:var(--ink2);margin-left:6px}
+.dfoot{border-top:1px solid var(--line);padding:20px 24px}
+.subt{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}
+.dfoot .assure{text-align:left;margin:0 0 14px}
+.dfoot .primary{justify-content:center;margin:0}
 .emptycart{text-align:center;color:var(--ink2);padding:48px 0}
-body>footer{border-top:1px solid var(--line);padding:32px 16px 40px;text-align:center;font-size:15px}
-body>footer .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-bottom:14px}
-body>footer .links a{text-decoration:none;opacity:.85}
-body>footer small{color:var(--ink2)}
-@media (max-width:820px){
-  .product{grid-template-columns:1fr}
-  .gallery{position:static;margin:0 calc(-1*clamp(16px,4vw,40px))}
-  .slides{border-radius:0}
-  .thumbs{padding:0 16px}
-  .worn .grid{grid-template-columns:repeat(2,1fr)}
+/* footer */
+.foot{border-top:1px solid var(--line);padding:36px 16px 44px;text-align:center;font-size:13px}
+.foot .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;margin-bottom:14px}
+.foot .links a{text-decoration:none;color:var(--ink2)}.foot .links a:hover{color:var(--ink)}
+.foot small{color:var(--ink2);letter-spacing:.04em}
+@media (max-width:860px){
+  .top{height:56px}.wordmark{font-size:18px}
+  .pdp{grid-template-columns:1fr}
+  .media{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none}
+  .media::-webkit-scrollbar{display:none}
+  .media figure{flex:0 0 100%;scroll-snap-align:center}
+  .dots{display:flex;justify-content:center;gap:6px;padding:12px 0 0}
+  .dots span{width:5px;height:5px;border-radius:50%;background:#ccc;transition:background .2s}
+  .dots span.on{background:var(--ink)}
+  .panel{position:static;min-height:0;padding:24px 20px 40px}
+  .ref{margin-bottom:10px}
 }
-</style></head><body id="top">
-<header><a class="logo" href="/">Benbraw</a><div class="tools">${currencyPicker}${cartButton}</div></header>
+</style></head><body>
+<header class="top"><a class="wordmark" href="/">BENBRAW</a><div class="tools">${currencyPicker}${cartButton}</div></header>
 <main>${body}</main>
 ${cartOn ? `<div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Cart" aria-hidden="true">
-  <header><h2>Your cart</h2><button class="x" type="button" id="closecart" aria-label="Close cart">×</button></header>
+  <div class="dhead"><h2>Your cart</h2><button class="x" type="button" id="closecart" aria-label="Close cart">×</button></div>
   <div class="lines" id="lines"></div>
-  <footer><div class="sub"><span>Subtotal</span><span id="subtotal"></span></div>
-    <p class="note">Shipping and taxes are added at checkout.</p>
-    <form method="post" action="/checkout" id="cartform"><input type="hidden" name="cart" id="cartjson">
+  <div class="dfoot"><div class="subt"><span>Subtotal</span><span id="subtotal"></span></div>
+    <p class="assure">Shipping and taxes are calculated at checkout.</p>
+    <form method="post" action="/checkout"><input type="hidden" name="cart" id="cartjson">
       <input type="hidden" name="from" value="${esc(path)}">
-      <button class="cta" type="submit" id="checkoutbtn">Checkout</button></form></footer>
+      <button class="primary" type="submit" id="checkoutbtn">Checkout</button></form></div>
 </aside>` : ""}
-<footer><div class="links">${legal}</div><small>© ${new Date().getFullYear()} Benbraw · Checkout by Fourthwall</small></footer>
+<footer class="foot"><div class="links">${legal}</div><small>© ${new Date().getFullYear()} Benbraw · Checkout by Fourthwall</small></footer>
 <script>
 (() => {
   const CUR = ${JSON.stringify(currency)};
   const fmt = (v) => { try { return new Intl.NumberFormat("en", { style: "currency", currency: CUR }).format(v); } catch { return v + " " + CUR; } };
   const $ = (id) => document.getElementById(id);
 
-  // size → price
+  // size → price on the button
   const price = $("price");
   document.querySelectorAll('input[name="variant"]').forEach((r) =>
     r.addEventListener("change", () => { if (price) price.textContent = fmt(r.dataset.price); }));
 
-  // quantity buttons
-  const qty = $("qty");
-  document.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
-    qty.value = Math.min(10, Math.max(1, (+qty.value || 1) + +b.dataset.q));
-  }));
+  // description: clamp with "Read more" when it's long
+  const dt = $("desctext"), more = $("more");
+  if (dt && more && dt.scrollHeight > 100) {
+    dt.classList.add("clamp"); more.hidden = false;
+    more.addEventListener("click", () => { const c = dt.classList.toggle("clamp"); more.textContent = c ? "Read more" : "Show less"; });
+  }
 
-  // gallery
-  const slides = $("slides");
-  const thumbs = [...document.querySelectorAll(".thumbs button")];
-  thumbs.forEach((t) => t.addEventListener("click", () =>
-    slides.scrollTo({ left: slides.clientWidth * +t.dataset.i, behavior: "smooth" })));
-  slides && slides.addEventListener("scroll", () => {
-    const i = Math.round(slides.scrollLeft / slides.clientWidth);
-    thumbs.forEach((t, j) => t.classList.toggle("on", i === j));
+  // phone: swipe gallery dots
+  const media = $("media"), dots = [...document.querySelectorAll("#dots span")];
+  media && dots.length && media.addEventListener("scroll", () => {
+    const i = Math.round(media.scrollLeft / media.clientWidth);
+    dots.forEach((d, j) => d.classList.toggle("on", i === j));
   }, { passive: true });
 
   ${cartOn ? `
@@ -475,9 +478,8 @@ ${cartOn ? `<div class="scrim" id="scrim"></div>
   add && add.addEventListener("click", () => {
     const v = document.querySelector('input[name="variant"]:checked');
     if (!v) return;
-    const q = Math.min(10, Math.max(1, +qty.value || 1));
     const line = cart.find((l) => l.v === v.value);
-    if (line) line.q = Math.min(10, line.q + q); else cart.push({ v: v.value, q });
+    if (line) line.q = Math.min(10, line.q + 1); else cart.push({ v: v.value, q: 1 });
     save(); open();
   });
   window.addEventListener("storage", () => { cart = load(); render(); });

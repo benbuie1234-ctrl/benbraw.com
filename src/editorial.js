@@ -7,11 +7,9 @@
 //   piece       – piece number within the collection (shown as "Piece 001")
 //   tagline     – one line under the title
 //   story       – paragraphs of product description
-//   placard     – gallery-label rows: [label, value]
-//   manifesto   – big statement section: { line1, line2, sign }
-//   worn        – heading for the photos-worn section; `em` part is set in the script font
-//   cta         – button under the worn photos
+//   placard     – gallery-label rows: [label, value] (shown under "The piece")
 
+// Collection-wide copy. `manifesto` is the big statement shown below the product.
 export const COLLECTIONS = {
   club: {
     name: "The 0.01% Club",
@@ -39,8 +37,6 @@ export const EDITORIAL = {
       ["Colorway", "Black / Rose"],
       ["Edition", "Made to order, one at a time"],
     ],
-    worn: { text: "Dressed like you're", em: "already there" },
-    cta: "Join the club",
   },
 };
 
