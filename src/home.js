@@ -1,4 +1,4 @@
-// benbraw.com — link page.
+// benbraw.com/linktree — link page (also at /links).
 // Order: profile → social links → latest YouTube upload → the current clothing drop.
 // Every button goes through a benbraw.com/<name> short link (src/links.js), so taps show
 // up on the stats page. The video comes from YouTube's feed and the drop from Fourthwall,
@@ -97,6 +97,8 @@ function page(body) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(PROFILE.bio || `YouTube, TikTok, Instagram, Snapchat and ${BRAND}.`)}">
 <meta property="og:image" content="https://benbraw.com${PROFILE.photo}">
+<link rel="canonical" href="https://benbraw.com/linktree">
+<meta property="og:url" content="https://benbraw.com/linktree">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${PROFILE.photo}">
@@ -187,7 +189,7 @@ footer{text-align:center;color:var(--ink2);font-size:13px;margin-top:40px}
   const btn = document.getElementById("share"), toast = document.getElementById("toast");
   const say = (t) => { toast.textContent = t; toast.classList.add("on"); setTimeout(() => toast.classList.remove("on"), 1800); };
   btn.addEventListener("click", async () => {
-    const data = { title: document.title, url: "https://benbraw.com" };
+    const data = { title: document.title, url: "https://benbraw.com/linktree" };
     try {
       if (navigator.share) await navigator.share(data);
       else { await navigator.clipboard.writeText(data.url); say("Link copied"); }
@@ -195,5 +197,5 @@ footer{text-align:center;color:var(--ink2);font-size:13px;margin-top:40px}
   });
 })();
 </script>
-${VIEW_BEACON("home", "/")}</body></html>`;
+${VIEW_BEACON("home", "/linktree")}</body></html>`;
 }

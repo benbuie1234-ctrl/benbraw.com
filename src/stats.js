@@ -10,7 +10,7 @@ const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [0, "All time"]];
 // Every tracked action, in the order a visitor would do them.
 function actionList() {
   return [
-    { key: "home", label: "Opened benbraw.com", sentence: "opened benbraw.com" },
+    { key: "home", label: "Opened your link page", sentence: "opened your link page" },
     ...Object.entries(LINKS).map(([path, l]) => ({
       key: `click:${path}`, label: `Tapped your ${l.name} link`, sentence: `tapped your <b>${esc(l.name)}</b> link`, short: l.name,
     })),
@@ -92,7 +92,7 @@ export async function handleStats(request, env) {
     .map(([src, acts]) => ({ src, acts, sum: Object.values(acts).reduce((s, n) => s + n, 0) }))
     .sort((a, b) => b.sum - a.sum);
   const sourceTable = srcRows.length
-    ? `<div class="tablewrap"><table class="matrix"><thead><tr><th>Came from</th><th>Opened benbraw.com</th>${cols.map((c) => `<th>${esc(c.short || c.label)}</th>`).join("")}</tr></thead>
+    ? `<div class="tablewrap"><table class="matrix"><thead><tr><th>Came from</th><th>Link page</th>${cols.map((c) => `<th>${esc(c.short || c.label)}</th>`).join("")}</tr></thead>
       <tbody>${srcRows.map(({ src, acts }) => `<tr><td>${esc(src)}</td><td>${cell(acts.home)}</td>${cols.map((c) => `<td>${cell(acts[c.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : `<p class="muted">Nothing yet.</p>`;
 
@@ -113,7 +113,7 @@ export async function handleStats(request, env) {
 
     <div class="two">
       <section class="card"><h2>Everything people did <span class="sub">${esc(rangeLabel.toLowerCase())}</span></h2>${didList}
-        <p class="hint">"Opened benbraw.com" is your link page. Taps on its buttons count as link taps. Bots and link previews are filtered out.</p></section>
+        <p class="hint">"Opened your link page" is benbraw.com/linktree. Taps on its buttons count as link taps. Bots and link previews are filtered out.</p></section>
       <section class="card"><h2>What they tried to buy</h2>${barList(buys.results.map((r) => [r.k.replace(/^shop\//, ""), r.n]))}
         <p class="hint">Times someone tapped Buy now. Finished orders are in your Fourthwall dashboard.</p></section>
     </div>

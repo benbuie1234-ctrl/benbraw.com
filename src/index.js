@@ -36,8 +36,13 @@ export default {
 
     if (path === "/_v") return handleBeacon(request, env);
 
-    if (path === "/") {
+    // The link page lives at /linktree (and /links). benbraw.com itself forwards there
+    // until it gets its own page.
+    if (path === "/linktree" || path === "/links") {
       return handleHome(env); // the view is counted by the page's beacon script
+    }
+    if (path === "/") {
+      return Response.redirect(new URL("/linktree" + url.search, url), 302);
     }
 
     // Unknown path → back to the link page.
