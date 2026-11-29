@@ -1,7 +1,7 @@
 // Worker for benbraw.com and shop.benbraw.com
 // Short links live in src/links.js.
 import { recordEvent, handleBeacon } from "./track.js";
-import { handleStats } from "./stats.js";
+import { handleStats, handleOwnerLink } from "./stats.js";
 import { handleShop } from "./shop.js";
 import { LINKS } from "./links.js";
 import { handleHome } from "./home.js";
@@ -24,6 +24,9 @@ export default {
 
     if (path === "/stats") {
       return handleStats(request, env);
+    }
+    if (path.startsWith("/me/")) {
+      return handleOwnerLink(request, env, path.slice(4));
     }
 
     let target = LINKS[path]?.url;

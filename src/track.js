@@ -26,19 +26,34 @@ export async function ensureTable(db) {
   tableReady = true;
 }
 
-// Cloud/hosting networks. Real people don't browse from these; scanners and crawlers do.
+// Cloud/hosting networks (plus Meta's and ByteDance's own networks, where their link-preview
+// robots run; real Instagram/Facebook/TikTok users come from their phone carrier or Wi-Fi). Real people don't browse from these; scanners and crawlers do.
 // (Akamai, Cloudflare and Fastly are left out on purpose: iPhone Private Relay uses them.)
 const DATACENTER_RE =
-  /amazon|aws|google cloud|google llc|microsoft|azure|digitalocean|ovh|hetzner|linode|akamai connected cloud|oracle|alibaba|tencent|huawei cloud|vultr|choopa|m247|datacamp|leaseweb|contabo|scaleway|hostinger|colocrossing|ionos|hostroyale|psychz|quadranet|servers\.com|censys|shodan|internet measurement/i;
+  /amazon|aws|google cloud|google llc|microsoft|azure|digitalocean|ovh|hetzner|linode|akamai connected cloud|oracle|alibaba|tencent|huawei cloud|vultr|choopa|m247|datacamp|leaseweb|contabo|scaleway|hostinger|colocrossing|ionos|hostroyale|psychz|quadranet|servers\.com|censys|shodan|internet measurement|facebook|meta platforms|bytedance/i;
 
 export function isBot(request) {
   const ua = request.headers.get("user-agent") || "";
   if (!ua || BOT_RE.test(ua)) return true;
+  // Every real browser (in-app browsers included) sends a language; most scanners don't.
+  if (!request.headers.get("accept-language")) return true;
   return DATACENTER_RE.test(request.cf?.asOrganization || "");
 }
 
 // Set on your own browser when you open /stats, so your visits don't count.
 export const OWNER_COOKIE = "bb_owner";
+export const OWNER_COOKIE_HEADER = `${OWNER_COOKIE}=1; Domain=benbraw.com; Path=/; Max-Age=63072000; Secure; SameSite=Lax`;
+
+// Secret part of benbraw.com/me/<token>, a link that marks any browser (e.g. Instagram's
+// built-in one) as yours. Derived from STATS_PASSWORD, so changing the password changes it.
+export async function ownerToken(env) {
+  if (!env.STATS_PASSWORD) return null;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(env.STATS_PASSWORD), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode("benbraw-owner-link"));
+  return [...new Uint8Array(sig).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function isOwner(request) {
   return new RegExp(`(?:^|;\\s*)${OWNER_COOKIE}=1`).test(request.headers.get("cookie") || "");
 }
