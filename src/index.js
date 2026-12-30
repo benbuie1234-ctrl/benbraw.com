@@ -9,30 +9,57 @@ import { getLatestVideo } from "./youtube.js";
 
 
 function youtubeLanding(channel) {
-  const browserURL = new URL(channel);
-  browserURL.hostname = "m.youtube.com";
   return new Response(`<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benbraw on YouTube</title>
-<style>
-  html { color-scheme: dark; }
-  body { margin: 0; min-height: 100svh; display: grid; place-items: center;
-    background: #141414; color: #fafafa; font: 1rem/1.5 system-ui, sans-serif; }
-  main { padding: 2rem 1.25rem; width: min(24rem, calc(100% - 2.5rem)); text-align: center; }
-  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 1.5rem; }
-  a { display: block; padding: .8rem 1rem; margin: .65rem 0; border-radius: .65rem;
-    color: inherit; font-weight: 650; text-decoration: none; border: 1px solid #606060; }
-  .primary { background: #c91726; border-color: #c91726; }
-  p { font-size: .9rem; color: #ccc; }
-</style>
-<main>
-  <h1>Benbraw on YouTube</h1>
-  <a class="primary" href="${channel}">Open in YouTube</a>
-  <a href="${browserURL.href}">Watch in browser</a>
-  <p>If the app doesn’t open, tap Instagram’s menu and choose Open in browser, then try again.</p>
-</main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ef">
+  <title>Benbraw on YouTube</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1.5rem;
+      background: #f6f4ef;
+      color: #23221f;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { width: min(100%, 28rem); }
+    h1 {
+      margin: 0;
+      font: 400 clamp(3.75rem, 12vw, 6.5rem)/.95 Georgia, serif;
+      letter-spacing: -.075em;
+    }
+    .handle { margin: 1rem 0 2.25rem; color: #625e55; }
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      padding: .95rem 1.15rem;
+      border-radius: .45rem;
+      background: #252420;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a:hover { background: #403c35; }
+    a:focus-visible { outline: 2px solid #a92c25; outline-offset: 4px; }
+    .help { margin: .9rem 0 0; color: #625e55; font-size: .875rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Benbraw</h1>
+    <p class="handle">@Benb_raw</p>
+    <a href="${channel}">Open in YouTube <span aria-hidden="true">↗</span></a>
+    <p class="help">App didn’t open? Try “Open in browser” from Instagram’s menu, then tap again.</p>
+  </main>
+</body>
 </html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
