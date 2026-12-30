@@ -8,6 +8,34 @@ import { handleHome } from "./home.js";
 import { getLatestVideo } from "./youtube.js";
 
 
+function youtubeLanding(channel) {
+  const browserURL = new URL(channel);
+  browserURL.hostname = "m.youtube.com";
+  return new Response(`<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benbraw on YouTube</title>
+<style>
+  html { color-scheme: dark; }
+  body { margin: 0; min-height: 100svh; display: grid; place-items: center;
+    background: #141414; color: #fafafa; font: 1rem/1.5 system-ui, sans-serif; }
+  main { padding: 2rem 1.25rem; width: min(24rem, calc(100% - 2.5rem)); text-align: center; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 1.5rem; }
+  a { display: block; padding: .8rem 1rem; margin: .65rem 0; border-radius: .65rem;
+    color: inherit; font-weight: 650; text-decoration: none; border: 1px solid #606060; }
+  .primary { background: #c91726; border-color: #c91726; }
+  p { font-size: .9rem; color: #ccc; }
+</style>
+<main>
+  <h1>Benbraw on YouTube</h1>
+  <a class="primary" href="${channel}">Open in YouTube</a>
+  <a href="${browserURL.href}">Watch in browser</a>
+  <p>If the app doesn’t open, tap Instagram’s menu and choose Open in browser, then try again.</p>
+</main>
+</html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -34,6 +62,7 @@ export default {
     if (target) {
       // Log in the background so the redirect isn't slowed down
       ctx.waitUntil(recordEvent(env, request, "click", path));
+      if (path === "/youtube") return youtubeLanding(target);
       return Response.redirect(target, 302);
     }
 
